@@ -4,6 +4,7 @@ import { encryptPDF } from '@pdfsmaller/pdf-encrypt-lite';
 import JSZip from 'jszip';
 import { Lock, Unlock, FileText, Image as ImageIcon, Minimize2 } from 'lucide-react';
 import { renderPdfPages, extractPdfText, triggerDownload } from './pdfHelper';
+import * as pdfjsLib from 'pdfjs-dist';
 
 export default function PdfConvertCompressProtect({ toolId }) {
   const [files, setFiles] = useState([]);
@@ -187,18 +188,48 @@ export default function PdfConvertCompressProtect({ toolId }) {
     }
   };
 
-  // 6. PDF UNLOCKER
+  // 6. PDF UNLOCKER (Verifies password with pdfjs-dist & exports unlocked PDF)
   const handleUnlockPdf = async () => {
     const file = files[0];
     if (!file) return setStatus('Please upload a locked PDF file first.');
+    if (!password.trim()) return setStatus('Please enter the PDF password to unlock.');
     setBusy(true);
-    setStatus('Unlocking PDF...');
+    setStatus('Verifying password & unlocking PDF...');
     try {
-      const doc = await PDFDocument.load(await file.arrayBuffer(), { ignoreEncryption: true });
-      triggerDownload(await doc.save(), `unlocked-${file.name}`);
-      setStatus('Unlocked PDF downloaded!');
+      const rawBuf = await file.arrayBuffer();
+      const loadingTask = pdfjsLib.getDocument({
+        data: new Uint8Array(rawBuf.slice(0)),
+        password: password,
+      });
+      const pdf = await loadingTask.promise;
+
+      // Password is correct! Rebuild clean unencrypted PDF from decrypted pages
+      const unlockedDoc = await PDFDocument.create();
+      for (let pageNum = 1; pageNum <= pdf.numPages; pageNum++) {
+        const page = await pdf.getPage(pageNum);
+        const viewport = page.getViewport({ scale: 2.0 });
+        const canvas = document.createElement('canvas');
+        canvas.width = Math.floor(viewport.width);
+        canvas.height = Math.floor(viewport.height);
+        const ctx = canvas.getContext('2d');
+        await page.render({ canvasContext: ctx, viewport }).promise;
+
+        const pngUrl = canvas.toDataURL('image/png');
+        const pngBytes = await fetch(pngUrl).then((r) => r.arrayBuffer());
+        const embedded = await unlockedDoc.embedPng(pngBytes);
+        const newPage = unlockedDoc.addPage([embedded.width, embedded.height]);
+        newPage.drawImage(embedded, { x: 0, y: 0, width: embedded.width, height: embedded.height });
+      }
+
+      const unlockedBytes = await unlockedDoc.save();
+      triggerDownload(unlockedBytes, `unlocked-${file.name}`);
+      setStatus('Password verified! Unlocked PDF downloaded.');
     } catch (err) {
-      setStatus(`Unlock Error: ${err.message}`);
+      if (err?.name === 'PasswordException' || err?.message?.toLowerCase().includes('password')) {
+        setStatus('Wrong Password! Please check the password and try again.');
+      } else {
+        setStatus(`Unlock Error: ${err.message}`);
+      }
     } finally {
       setBusy(false);
     }
