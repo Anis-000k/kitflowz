@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { PDFDocument } from 'pdf-lib';
 import { encryptPDF } from '@pdfsmaller/pdf-encrypt-lite';
 import JSZip from 'jszip';
-import { Upload, Lock, Unlock, FileText, Image as ImageIcon, Minimize2 } from 'lucide-react';
+import { Lock, Unlock, FileText, Image as ImageIcon, Minimize2 } from 'lucide-react';
 import { renderPdfPages, extractPdfText, triggerDownload } from './pdfHelper';
 
 export default function PdfConvertCompressProtect({ toolId }) {
@@ -10,7 +10,12 @@ export default function PdfConvertCompressProtect({ toolId }) {
   const [status, setStatus] = useState('');
   const [busy, setBusy] = useState(false);
 
-  const [compressQuality, setCompressQuality] = useState(0.55);
+  // 1. Compression Presets vs 2. Manual Target Size (KB/MB)
+  const [compressMode, setCompressMode] = useState('presets'); // 'presets' | 'manual'
+  const [presetLevel, setPresetLevel] = useState('recommended'); // 'extreme' | 'recommended' | 'less'
+  const [targetValue, setTargetValue] = useState('500');
+  const [targetUnit, setTargetUnit] = useState('KB'); // 'KB' | 'MB'
+
   const [imgFormat, setImgFormat] = useState('image/jpeg');
   const [password, setPassword] = useState('');
 
@@ -19,19 +24,45 @@ export default function PdfConvertCompressProtect({ toolId }) {
     setStatus('');
   };
 
-  // 1. PDF TO WORD / TEXT EXTRACTOR
+  const buildCompressedPdf = async (renderedPages, quality, scaleFactor = 1) => {
+    const doc = await PDFDocument.create();
+    for (const p of renderedPages) {
+      const img = new Image();
+      await new Promise((res) => {
+        img.onload = res;
+        img.src = p.previewUrl;
+      });
+      const canvas = document.createElement('canvas');
+      canvas.width = Math.max(100, Math.round(img.width * scaleFactor));
+      canvas.height = Math.max(100, Math.round(img.height * scaleFactor));
+      const ctx = canvas.getContext('2d');
+      ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+
+      const jpegUrl = canvas.toDataURL('image/jpeg', quality);
+      const jpegBytes = await fetch(jpegUrl).then((r) => r.arrayBuffer());
+      const embedded = await doc.embedJpg(jpegBytes);
+      const page = doc.addPage([embedded.width, embedded.height]);
+      page.drawImage(embedded, { x: 0, y: 0, width: embedded.width, height: embedded.height });
+    }
+    return await doc.save();
+  };
+
+  // 1. PDF TO WORD / TEXT
   const handlePdfToText = async () => {
     const file = files[0];
     if (!file) return setStatus('Please upload a PDF file first.');
     setBusy(true);
     setStatus('Extracting text from PDF...');
     try {
-      const buf = await file.arrayBuffer();
-      const text = await extractPdfText(buf);
+      const text = await extractPdfText(await file.arrayBuffer());
       const isDoc = toolId.includes('word');
       const mime = isDoc ? 'application/msword' : 'text/plain;charset=utf-8';
       const ext = isDoc ? 'doc' : 'txt';
-      triggerDownload(new Blob([text || 'No selectable text found in this PDF.'], { type: mime }), `kitflowz-extracted.${ext}`, mime);
+      triggerDownload(
+        new Blob([text || 'No selectable text found in this PDF.'], { type: mime }),
+        `kitflowz-extracted.${ext}`,
+        mime
+      );
       setStatus(`Extracted text downloaded as .${ext.toUpperCase()}!`);
     } catch (err) {
       setStatus(`Error: ${err.message}`);
@@ -47,16 +78,12 @@ export default function PdfConvertCompressProtect({ toolId }) {
     setBusy(true);
     setStatus('Rendering PDF pages to images...');
     try {
-      const buf = await file.arrayBuffer();
-      const pages = await renderPdfPages(buf, 1.8);
+      const pages = await renderPdfPages(await file.arrayBuffer(), 1.8);
       const zip = new JSZip();
       const ext = imgFormat === 'image/png' ? 'png' : 'jpg';
-
       pages.forEach((p) => {
-        const base64Data = p.previewUrl.split(',')[1];
-        zip.file(`page-${p.pageNumber}.${ext}`, base64Data, { base64: true });
+        zip.file(`page-${p.pageNumber}.${ext}`, p.previewUrl.split(',')[1], { base64: true });
       });
-
       const zipBlob = await zip.generateAsync({ type: 'blob' });
       triggerDownload(zipBlob, 'kitflowz-pdf-pages.zip', 'application/zip');
       setStatus(`Converted ${pages.length} page(s) into a ZIP file!`);
@@ -83,8 +110,7 @@ export default function PdfConvertCompressProtect({ toolId }) {
         const page = pdfDoc.addPage([embedded.width, embedded.height]);
         page.drawImage(embedded, { x: 0, y: 0, width: embedded.width, height: embedded.height });
       }
-      const outBytes = await pdfDoc.save();
-      triggerDownload(outBytes, 'kitflowz-images.pdf');
+      triggerDownload(await pdfDoc.save(), 'kitflowz-images.pdf');
       setStatus(`Merged ${files.length} image(s) into PDF!`);
     } catch (err) {
       setStatus(`Error: ${err.message}`);
@@ -93,36 +119,44 @@ export default function PdfConvertCompressProtect({ toolId }) {
     }
   };
 
-  // 4. PDF COMPRESSOR
+  // 4. PDF COMPRESSOR (1. Compression Presets | 2. Manual Target Size KB/MB)
   const handleCompressPdf = async () => {
     const file = files[0];
     if (!file) return setStatus('Please upload a PDF file first.');
     setBusy(true);
-    setStatus('Compressing PDF pages...');
+    setStatus('Compressing PDF...');
     try {
-      const buf = await file.arrayBuffer();
-      const pages = await renderPdfPages(buf, 1.25);
-      const compressedDoc = await PDFDocument.create();
+      const pages = await renderPdfPages(await file.arrayBuffer(), 1.25);
+      let outBytes;
 
-      for (const p of pages) {
-        const img = new Image();
-        await new Promise((res) => {
-          img.onload = res;
-          img.src = p.previewUrl;
-        });
-        const canvas = document.createElement('canvas');
-        canvas.width = img.width;
-        canvas.height = img.height;
-        const ctx = canvas.getContext('2d');
-        ctx.drawImage(img, 0, 0);
-        const jpegUrl = canvas.toDataURL('image/jpeg', Number(compressQuality));
-        const jpegBytes = await fetch(jpegUrl).then((r) => r.arrayBuffer());
-        const embedded = await compressedDoc.embedJpg(jpegBytes);
-        const page = compressedDoc.addPage([embedded.width, embedded.height]);
-        page.drawImage(embedded, { x: 0, y: 0, width: embedded.width, height: embedded.height });
+      if (compressMode === 'presets') {
+        const map = {
+          extreme: { q: 0.3, s: 0.7 },
+          recommended: { q: 0.55, s: 0.9 },
+          less: { q: 0.8, s: 1.0 },
+        };
+        const cfg = map[presetLevel] || map.recommended;
+        outBytes = await buildCompressedPdf(pages, cfg.q, cfg.s);
+      } else {
+        const multiplier = targetUnit === 'MB' ? 1024 * 1024 : 1024;
+        const targetBytes = Math.max(20 * 1024, (Number(targetValue) || 500) * multiplier);
+        let low = 0.08;
+        let high = 0.92;
+        let bestBytes = await buildCompressedPdf(pages, 0.1, 0.75);
+
+        for (let step = 0; step < 5; step++) {
+          const mid = (low + high) / 2;
+          const candidate = await buildCompressedPdf(pages, mid, 0.9);
+          if (candidate.byteLength <= targetBytes) {
+            bestBytes = candidate;
+            low = mid;
+          } else {
+            high = mid;
+          }
+        }
+        outBytes = bestBytes;
       }
 
-      const outBytes = await compressedDoc.save();
       triggerDownload(outBytes, `compressed-${file.name}`);
       setStatus(
         `Compressed from ${(file.size / 1024).toFixed(1)} KB to ${(outBytes.byteLength / 1024).toFixed(1)} KB!`
@@ -134,13 +168,13 @@ export default function PdfConvertCompressProtect({ toolId }) {
     }
   };
 
-  // 5. PDF PASSWORD PROTECTOR (100% Instant Client-Side Encryption)
+  // 5. PDF PASSWORD PROTECTOR
   const handleProtectPdf = async () => {
     const file = files[0];
     if (!file) return setStatus('Please upload a PDF file first.');
     if (!password.trim()) return setStatus('Please enter a password.');
     setBusy(true);
-    setStatus('Encrypting PDF in your browser...');
+    setStatus('Encrypting PDF...');
     try {
       const pdfBytes = new Uint8Array(await file.arrayBuffer());
       const encryptedBytes = await encryptPDF(pdfBytes, password, password);
@@ -153,17 +187,15 @@ export default function PdfConvertCompressProtect({ toolId }) {
     }
   };
 
-  // 6. PDF UNLOCKER / PASSWORD REMOVER
+  // 6. PDF UNLOCKER
   const handleUnlockPdf = async () => {
     const file = files[0];
     if (!file) return setStatus('Please upload a locked PDF file first.');
     setBusy(true);
-    setStatus('Unlocking PDF in your browser...');
+    setStatus('Unlocking PDF...');
     try {
-      const buf = await file.arrayBuffer();
-      const doc = await PDFDocument.load(buf, { ignoreEncryption: true });
-      const unlockedBytes = await doc.save();
-      triggerDownload(unlockedBytes, `unlocked-${file.name}`);
+      const doc = await PDFDocument.load(await file.arrayBuffer(), { ignoreEncryption: true });
+      triggerDownload(await doc.save(), `unlocked-${file.name}`);
       setStatus('Unlocked PDF downloaded!');
     } catch (err) {
       setStatus(`Unlock Error: ${err.message}`);
@@ -175,42 +207,96 @@ export default function PdfConvertCompressProtect({ toolId }) {
   const isImagesToPdf = toolId.includes('images-to-pdf') || toolId.includes('jpg-to-pdf') || toolId.includes('png-to-pdf');
   const isPdfToImages = toolId.includes('pdf-to-images') || toolId.includes('pdf-to-jpg') || toolId.includes('pdf-to-png');
   const isCompress = toolId.includes('compress');
-  const isPasswordTool = toolId.includes('password') || toolId.includes('protect') || toolId.includes('unlock');
+  const isProtect = toolId.includes('protect') || toolId.includes('locker');
+  const isUnlock = !isProtect && (toolId.includes('unlock') || toolId.includes('remover'));
 
   return (
     <div className="space-y-4">
-      <label className="flex flex-col items-center justify-center border-2 border-dashed border-slate-300 rounded-xl p-6 bg-slate-50 hover:border-indigo-500 cursor-pointer text-center">
-        <Upload className="w-7 h-7 text-indigo-600 mb-1" />
-        <span className="text-sm font-semibold text-slate-700">
-          {files.length
-            ? `${files.length} file(s) selected: ${files[0].name}`
-            : isImagesToPdf
-            ? 'Upload JPG or PNG Images'
-            : 'Upload PDF File'}
-        </span>
-        <input
-          type="file"
-          multiple={isImagesToPdf}
-          accept={isImagesToPdf ? 'image/jpeg,image/png' : 'application/pdf'}
-          onChange={handleFileChange}
-          className="hidden"
-        />
-      </label>
+      <input
+        type="file"
+        multiple={isImagesToPdf}
+        accept={isImagesToPdf ? 'image/jpeg,image/png' : 'application/pdf'}
+        onChange={handleFileChange}
+        className="block w-full text-sm text-slate-600 file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-indigo-50 file:text-indigo-700"
+      />
 
       {isCompress && (
-        <div className="max-w-xs space-y-1">
-          <label className="block text-xs font-semibold text-slate-600">
-            Compression Quality ({Math.round(compressQuality * 100)}%)
-          </label>
-          <input
-            type="range"
-            min="0.2"
-            max="0.9"
-            step="0.05"
-            value={compressQuality}
-            onChange={(e) => setCompressQuality(e.target.value)}
-            className="w-full"
-          />
+        <div className="bg-slate-50 border border-slate-200 rounded-xl p-4 space-y-4">
+          <div className="flex flex-wrap gap-2">
+            <button
+              type="button"
+              onClick={() => setCompressMode('presets')}
+              className={`px-3.5 py-2 text-xs font-semibold rounded-lg border ${
+                compressMode === 'presets'
+                  ? 'bg-indigo-600 text-white border-indigo-600'
+                  : 'bg-white text-slate-700 border-slate-300'
+              }`}
+            >
+              1. Compression Presets
+            </button>
+            <button
+              type="button"
+              onClick={() => setCompressMode('manual')}
+              className={`px-3.5 py-2 text-xs font-semibold rounded-lg border ${
+                compressMode === 'manual'
+                  ? 'bg-indigo-600 text-white border-indigo-600'
+                  : 'bg-white text-slate-700 border-slate-300'
+              }`}
+            >
+              2. Manual Target Size (KB/MB)
+            </button>
+          </div>
+
+          {compressMode === 'presets' ? (
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+              {[
+                { id: 'extreme', label: 'Extreme Compression', desc: 'Smallest size, lower quality' },
+                { id: 'recommended', label: 'Recommended', desc: 'Balanced size & sharp text' },
+                { id: 'less', label: 'Less Compression', desc: 'High quality, larger size' },
+              ].map((opt) => (
+                <button
+                  key={opt.id}
+                  type="button"
+                  onClick={() => setPresetLevel(opt.id)}
+                  className={`p-3 text-left rounded-xl border ${
+                    presetLevel === opt.id
+                      ? 'bg-indigo-50 border-indigo-600 text-indigo-950'
+                      : 'bg-white border-slate-200 text-slate-700'
+                  }`}
+                >
+                  <div className="text-xs font-bold">{opt.label}</div>
+                  <div className="text-[11px] opacity-75 mt-0.5">{opt.desc}</div>
+                </button>
+              ))}
+            </div>
+          ) : (
+            <div className="flex items-center gap-2 max-w-xs">
+              <input
+                type="number"
+                min="1"
+                value={targetValue}
+                onChange={(e) => setTargetValue(e.target.value)}
+                className="w-28 p-2 border border-slate-300 rounded-lg text-sm bg-white"
+              />
+              <select
+                value={targetUnit}
+                onChange={(e) => setTargetUnit(e.target.value)}
+                className="p-2 border border-slate-300 rounded-lg text-sm bg-white"
+              >
+                <option value="KB">KB</option>
+                <option value="MB">MB</option>
+              </select>
+            </div>
+          )}
+
+          <button
+            disabled={busy}
+            onClick={handleCompressPdf}
+            className="inline-flex items-center gap-2 px-5 py-2.5 bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-white text-xs font-semibold rounded-lg"
+          >
+            <Minimize2 className="w-4 h-4" />
+            {busy ? 'Compressing...' : 'Compress & Download PDF'}
+          </button>
         </div>
       )}
 
@@ -228,50 +314,55 @@ export default function PdfConvertCompressProtect({ toolId }) {
         </div>
       )}
 
-      {isPasswordTool && (
+      {isProtect && (
+        <div className="space-y-3">
+          <div className="max-w-sm">
+            <label className="block text-xs font-semibold text-slate-600 mb-1">Set PDF Password</label>
+            <input
+              type="password"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              placeholder="Enter password to lock PDF..."
+              className="w-full p-2.5 border border-slate-300 rounded-lg text-sm bg-white"
+            />
+          </div>
+          <button
+            disabled={busy}
+            onClick={handleProtectPdf}
+            className="inline-flex items-center gap-2 px-5 py-2.5 bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-white text-sm font-semibold rounded-lg"
+          >
+            <Lock className="w-4 h-4" />
+            {busy ? 'Encrypting...' : 'Lock & Download PDF'}
+          </button>
+        </div>
+      )}
+
+      {isUnlock && (
         <div className="space-y-3">
           <div className="max-w-sm">
             <label className="block text-xs font-semibold text-slate-600 mb-1">
-              {toolId.includes('unlock') ? 'Enter Current Password' : 'Set New Password'}
+              PDF Password (Optional if owner-locked)
             </label>
             <input
               type="password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              placeholder={toolId.includes('unlock') ? 'Enter password to unlock...' : 'Enter password to lock PDF...'}
+              placeholder="Enter password if required..."
               className="w-full p-2.5 border border-slate-300 rounded-lg text-sm bg-white"
             />
           </div>
-
-          <div className="flex flex-wrap gap-2">
-            {/* Show Lock button ONLY on Protector/Password pages */}
-            {(toolId.includes('protect') || toolId.includes('password')) && (
-              <button
-                disabled={busy}
-                onClick={handleProtectPdf}
-                className="inline-flex items-center gap-2 px-5 py-2.5 bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-white text-sm font-semibold rounded-lg"
-              >
-                <Lock className="w-4 h-4" />
-                {busy ? 'Encrypting...' : 'Lock & Download PDF'}
-              </button>
-            )}
-
-            {/* Show Unlock button ONLY on Unlocker page */}
-            {toolId.includes('unlock') && (
-              <button
-                disabled={busy}
-                onClick={handleUnlockPdf}
-                className="inline-flex items-center gap-2 px-5 py-2.5 bg-slate-800 hover:bg-slate-900 disabled:opacity-50 text-white text-sm font-semibold rounded-lg"
-              >
-                <Unlock className="w-4 h-4" />
-                {busy ? 'Unlocking...' : 'Unlock & Download PDF'}
-              </button>
-            )}
-          </div>
+          <button
+            disabled={busy}
+            onClick={handleUnlockPdf}
+            className="inline-flex items-center gap-2 px-5 py-2.5 bg-slate-800 hover:bg-slate-900 disabled:opacity-50 text-white text-sm font-semibold rounded-lg"
+          >
+            <Unlock className="w-4 h-4" />
+            {busy ? 'Unlocking...' : 'Unlock & Download PDF'}
+          </button>
         </div>
       )}
 
-      {!isPasswordTool && (
+      {!isCompress && !isProtect && !isUnlock && (
         <button
           disabled={busy}
           onClick={
@@ -279,23 +370,17 @@ export default function PdfConvertCompressProtect({ toolId }) {
               ? handleImagesToPdf
               : isPdfToImages
               ? handlePdfToImages
-              : isCompress
-              ? handleCompressPdf
               : handlePdfToText
           }
           className="inline-flex items-center gap-2 px-5 py-2.5 bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-white text-sm font-semibold rounded-lg"
         >
-          {isCompress ? (
-            <Minimize2 className="w-4 h-4" />
-          ) : isImagesToPdf || isPdfToImages ? (
+          {isImagesToPdf || isPdfToImages ? (
             <ImageIcon className="w-4 h-4" />
           ) : (
             <FileText className="w-4 h-4" />
           )}
           {busy
             ? 'Processing...'
-            : isCompress
-            ? 'Compress & Download PDF'
             : isImagesToPdf
             ? 'Convert Images to PDF'
             : isPdfToImages
