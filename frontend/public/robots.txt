@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://kitflowz.com
+Sitemap: https://kitflowz.vercel.app
