@@ -25,8 +25,9 @@ export default function PdfEditorAndSigner({ toolId }) {
 
   const [isDrawing, setIsDrawing] = useState(false);
   const [currentStroke, setCurrentStroke] = useState([]);
-  const [dragOffset, setDragOffset] = useState(null);
 
+  // Ref-based drag state for zero lag on mobile touch
+  const dragStateRef = useRef({ id: null, dx: 0, dy: 0 });
   const stageRef = useRef(null);
 
   const handleUploadPdf = async (e) => {
@@ -52,10 +53,10 @@ export default function PdfEditorAndSigner({ toolId }) {
           id,
           pageIdx: activePage,
           type: 'image',
-          x: 80,
-          y: 120,
-          w: 180,
-          h: 80,
+          x: 60,
+          y: 100,
+          w: 160,
+          h: 72,
           imgUrl: String(reader.result),
         },
       ]);
@@ -81,8 +82,8 @@ export default function PdfEditorAndSigner({ toolId }) {
         id,
         pageIdx: activePage,
         type,
-        x: 70,
-        y: 90,
+        x: 50,
+        y: 80,
         fontSize,
         fontFamily,
         bold,
@@ -94,35 +95,62 @@ export default function PdfEditorAndSigner({ toolId }) {
     setSelectedId(id);
   };
 
-  // Unified Pointer Handlers (Mobile Touch + Desktop Mouse)
-  const onStagePointerDown = (e) => {
-    if (activeTool !== 'draw') return;
-    const rect = stageRef.current.getBoundingClientRect();
-    setIsDrawing(true);
-    setCurrentStroke([{ x: (e.clientX - rect.left) / zoom, y: (e.clientY - rect.top) / zoom }]);
-    if (e.currentTarget.setPointerCapture) {
-      e.currentTarget.setPointerCapture(e.pointerId);
+  // Extract clientX/clientY from either Touch or Mouse event
+  const getCoords = (e) => {
+    if (e.touches && e.touches.length > 0) {
+      return { clientX: e.touches[0].clientX, clientY: e.touches[0].clientY };
     }
+    if (e.changedTouches && e.changedTouches.length > 0) {
+      return { clientX: e.changedTouches[0].clientX, clientY: e.changedTouches[0].clientY };
+    }
+    return { clientX: e.clientX, clientY: e.clientY };
   };
 
-  const onStagePointerMove = (e) => {
+  const startElementDrag = (e, el) => {
+    e.stopPropagation();
+    if (e.cancelable) e.preventDefault();
+    setSelectedId(el.id);
     if (!stageRef.current) return;
+    const { clientX, clientY } = getCoords(e);
     const rect = stageRef.current.getBoundingClientRect();
-    const mx = (e.clientX - rect.left) / zoom;
-    const my = (e.clientY - rect.top) / zoom;
+    dragStateRef.current = {
+      id: el.id,
+      dx: (clientX - rect.left) / zoom - el.x,
+      dy: (clientY - rect.top) / zoom - el.y,
+    };
+  };
+
+  const onStageStart = (e) => {
+    if (activeTool !== 'draw' || !stageRef.current) return;
+    if (e.cancelable) e.preventDefault();
+    const { clientX, clientY } = getCoords(e);
+    const rect = stageRef.current.getBoundingClientRect();
+    setIsDrawing(true);
+    setCurrentStroke([{ x: (clientX - rect.left) / zoom, y: (clientY - rect.top) / zoom }]);
+  };
+
+  const onStageMove = (e) => {
+    if (!stageRef.current) return;
+    const draggingId = dragStateRef.current.id;
+    if (!draggingId && !(isDrawing && activeTool === 'draw')) return;
+    if (e.cancelable) e.preventDefault();
+
+    const { clientX, clientY } = getCoords(e);
+    const rect = stageRef.current.getBoundingClientRect();
+    const mx = (clientX - rect.left) / zoom;
+    const my = (clientY - rect.top) / zoom;
 
     if (isDrawing && activeTool === 'draw') {
       setCurrentStroke((prev) => [...prev, { x: mx, y: my }]);
-    } else if (dragOffset && selectedId) {
+    } else if (draggingId) {
+      const { dx, dy } = dragStateRef.current;
       setElements((prev) =>
-        prev.map((el) =>
-          el.id === selectedId ? { ...el, x: mx - dragOffset.dx, y: my - dragOffset.dy } : el
-        )
+        prev.map((el) => (el.id === draggingId ? { ...el, x: mx - dx, y: my - dy } : el))
       );
     }
   };
 
-  const onStagePointerUp = () => {
+  const onStageEnd = () => {
     if (isDrawing && currentStroke.length > 1) {
       setElements((prev) => [
         ...prev,
@@ -131,7 +159,7 @@ export default function PdfEditorAndSigner({ toolId }) {
     }
     setIsDrawing(false);
     setCurrentStroke([]);
-    setDragOffset(null);
+    dragStateRef.current = { id: null, dx: 0, dy: 0 };
   };
 
   const insertBlankPage = () => {
@@ -378,24 +406,30 @@ export default function PdfEditorAndSigner({ toolId }) {
             ))}
           </div>
 
-          {/* Interactive PDF Canvas Stage (Mobile Touch + Desktop Mouse) */}
-          <div className="overflow-auto bg-slate-200 p-4 rounded-xl border border-slate-300 flex justify-center">
+          <p className="text-[11px] text-slate-500">
+            Touch & drag any text, shape, or signature inside the PDF box to move it.
+          </p>
+
+          {/* Interactive PDF Canvas Stage (Explicit Touch + Mouse) */}
+          <div className="bg-slate-200 p-2 sm:p-4 rounded-xl border border-slate-300 flex justify-center overflow-x-auto">
             <div
               ref={stageRef}
-              onPointerDown={onStagePointerDown}
-              onPointerMove={onStagePointerMove}
-              onPointerUp={onStagePointerUp}
-              onPointerCancel={onStagePointerUp}
+              onMouseDown={onStageStart}
+              onMouseMove={onStageMove}
+              onMouseUp={onStageEnd}
+              onMouseLeave={onStageEnd}
+              onTouchStart={onStageStart}
+              onTouchMove={onStageMove}
+              onTouchEnd={onStageEnd}
               style={{
                 width: currentPageObj.width * zoom,
                 height: currentPageObj.height * zoom,
                 touchAction: 'none',
               }}
-              className="relative bg-white shadow-lg select-none touch-none"
+              className="relative bg-white shadow-lg select-none shrink-0"
             >
               <img src={currentPageObj.previewUrl} alt="PDF Page" className="w-full h-full pointer-events-none" />
 
-              {/* Live stroke preview while drawing on touch/mouse */}
               {isDrawing && currentStroke.length > 1 && (
                 <svg className="absolute inset-0 w-full h-full pointer-events-none">
                   <polyline
@@ -407,7 +441,6 @@ export default function PdfEditorAndSigner({ toolId }) {
                 </svg>
               )}
 
-              {/* Render placed elements */}
               {elements
                 .filter((el) => el.pageIdx === activePage)
                 .map((el) => {
@@ -422,20 +455,8 @@ export default function PdfEditorAndSigner({ toolId }) {
                   return (
                     <div
                       key={el.id}
-                      onPointerDown={(e) => {
-                        e.stopPropagation();
-                        setSelectedId(el.id);
-                        if (stageRef.current) {
-                          const rect = stageRef.current.getBoundingClientRect();
-                          setDragOffset({
-                            dx: (e.clientX - rect.left) / zoom - el.x,
-                            dy: (e.clientY - rect.top) / zoom - el.y,
-                          });
-                        }
-                        if (stageRef.current?.setPointerCapture) {
-                          stageRef.current.setPointerCapture(e.pointerId);
-                        }
-                      }}
+                      onMouseDown={(e) => startElementDrag(e, el)}
+                      onTouchStart={(e) => startElementDrag(e, el)}
                       style={{
                         left: el.x * zoom,
                         top: el.y * zoom,
@@ -456,11 +477,11 @@ export default function PdfEditorAndSigner({ toolId }) {
                             ? '2px dashed #4f46e5'
                             : el.type === 'rect' || el.type === 'circle'
                             ? `2px solid ${el.color}`
-                            : 'none',
+                            : '1px dashed #94a3b8',
                         borderRadius: el.type === 'circle' ? '9999px' : '0px',
                         touchAction: 'none',
                       }}
-                      className="absolute cursor-move flex items-center touch-none"
+                      className="absolute cursor-move flex items-center"
                     >
                       {(el.type === 'text' || el.type === 'link') && (
                         <span className={el.type === 'link' ? 'underline text-blue-600' : ''}>{el.text}</span>
