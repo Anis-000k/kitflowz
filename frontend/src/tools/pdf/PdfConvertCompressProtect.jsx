@@ -231,34 +231,42 @@ export default function PdfConvertCompressProtect({ toolId }) {
       {isPasswordTool && (
         <div className="space-y-3">
           <div className="max-w-sm">
-            <label className="block text-xs font-semibold text-slate-600 mb-1">Set PDF Password</label>
+            <label className="block text-xs font-semibold text-slate-600 mb-1">
+              {toolId.includes('unlock') ? 'Enter Current Password' : 'Set New Password'}
+            </label>
             <input
               type="password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              placeholder="Enter password to lock PDF..."
+              placeholder={toolId.includes('unlock') ? 'Enter password to unlock...' : 'Enter password to lock PDF...'}
               className="w-full p-2.5 border border-slate-300 rounded-lg text-sm bg-white"
             />
           </div>
 
           <div className="flex flex-wrap gap-2">
-            <button
-              disabled={busy}
-              onClick={handleProtectPdf}
-              className="inline-flex items-center gap-2 px-5 py-2.5 bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-white text-sm font-semibold rounded-lg"
-            >
-              <Lock className="w-4 h-4" />
-              {busy ? 'Encrypting...' : 'Lock & Download PDF'}
-            </button>
+            {/* Show Lock button ONLY on Protector/Password pages */}
+            {(toolId.includes('protect') || toolId.includes('password')) && (
+              <button
+                disabled={busy}
+                onClick={handleProtectPdf}
+                className="inline-flex items-center gap-2 px-5 py-2.5 bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-white text-sm font-semibold rounded-lg"
+              >
+                <Lock className="w-4 h-4" />
+                {busy ? 'Encrypting...' : 'Lock & Download PDF'}
+              </button>
+            )}
 
-            <button
-              disabled={busy}
-              onClick={handleUnlockPdf}
-              className="inline-flex items-center gap-2 px-5 py-2.5 bg-slate-800 hover:bg-slate-900 disabled:opacity-50 text-white text-sm font-semibold rounded-lg"
-            >
-              <Unlock className="w-4 h-4" />
-              Unlock & Download PDF
-            </button>
+            {/* Show Unlock button ONLY on Unlocker page */}
+            {toolId.includes('unlock') && (
+              <button
+                disabled={busy}
+                onClick={handleUnlockPdf}
+                className="inline-flex items-center gap-2 px-5 py-2.5 bg-slate-800 hover:bg-slate-900 disabled:opacity-50 text-white text-sm font-semibold rounded-lg"
+              >
+                <Unlock className="w-4 h-4" />
+                {busy ? 'Unlocking...' : 'Unlock & Download PDF'}
+              </button>
+            )}
           </div>
         </div>
       )}
