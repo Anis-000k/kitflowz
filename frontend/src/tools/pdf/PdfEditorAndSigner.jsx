@@ -1,8 +1,8 @@
 import { useState, useRef } from 'react';
-import { PDFDocument, rgb, StandardFonts, degrees } from 'pdf-lib';
+import { PDFDocument, rgb, StandardFonts } from 'pdf-lib';
 import {
   Type, Square, Circle, Minus, Highlighter, Pen, Image as ImageIcon,
-  Undo2, ZoomIn, ZoomOut, RotateCw, RotateCcw, Trash2, FilePlus, Download, Eraser
+  Undo2, ZoomIn, ZoomOut, Trash2, FilePlus, Download, Eraser
 } from 'lucide-react';
 import { renderPdfPages, triggerDownload } from './pdfHelper';
 
@@ -12,12 +12,10 @@ export default function PdfEditorAndSigner({ toolId }) {
   const [activePage, setActivePage] = useState(0);
   const [zoom, setZoom] = useState(1);
 
-  // Elements placed on pages: { id, pageIdx, type, x, y, w, h, text, fontSize, fontFamily, bold, italic, color, imgUrl, points }
   const [elements, setElements] = useState([]);
   const [selectedId, setSelectedId] = useState(null);
   const [activeTool, setActiveTool] = useState(toolId === 'pdf-signer' ? 'signature' : 'text');
 
-  // Text formatting controls
   const [textVal, setTextVal] = useState('Double-click or edit text');
   const [fontSize, setFontSize] = useState(16);
   const [fontFamily, setFontFamily] = useState('Helvetica');
@@ -25,7 +23,6 @@ export default function PdfEditorAndSigner({ toolId }) {
   const [italic, setItalic] = useState(false);
   const [color, setColor] = useState('#1e1b4b');
 
-  // Freehand drawing state
   const [isDrawing, setIsDrawing] = useState(false);
   const [currentStroke, setCurrentStroke] = useState([]);
   const [dragOffset, setDragOffset] = useState(null);
@@ -43,7 +40,6 @@ export default function PdfEditorAndSigner({ toolId }) {
     setElements([]);
   };
 
-  // Upload signature or image overlay (#6 & #13)
   const handleImageUpload = (e) => {
     const file = e.target.files?.[0];
     if (!file) return;
@@ -68,7 +64,6 @@ export default function PdfEditorAndSigner({ toolId }) {
     reader.readAsDataURL(file);
   };
 
-  // Add Text, Whiteout, Shapes, Highlight, Link
   const addElement = (type) => {
     const id = Date.now();
     const defaults = {
@@ -99,15 +94,19 @@ export default function PdfEditorAndSigner({ toolId }) {
     setSelectedId(id);
   };
 
-  // Freehand draw handlers
-  const onStageMouseDown = (e) => {
+  // Unified Pointer Handlers (Mobile Touch + Desktop Mouse)
+  const onStagePointerDown = (e) => {
     if (activeTool !== 'draw') return;
     const rect = stageRef.current.getBoundingClientRect();
     setIsDrawing(true);
     setCurrentStroke([{ x: (e.clientX - rect.left) / zoom, y: (e.clientY - rect.top) / zoom }]);
+    if (e.currentTarget.setPointerCapture) {
+      e.currentTarget.setPointerCapture(e.pointerId);
+    }
   };
 
-  const onStageMouseMove = (e) => {
+  const onStagePointerMove = (e) => {
+    if (!stageRef.current) return;
     const rect = stageRef.current.getBoundingClientRect();
     const mx = (e.clientX - rect.left) / zoom;
     const my = (e.clientY - rect.top) / zoom;
@@ -123,7 +122,7 @@ export default function PdfEditorAndSigner({ toolId }) {
     }
   };
 
-  const onStageMouseUp = () => {
+  const onStagePointerUp = () => {
     if (isDrawing && currentStroke.length > 1) {
       setElements((prev) => [
         ...prev,
@@ -135,7 +134,6 @@ export default function PdfEditorAndSigner({ toolId }) {
     setDragOffset(null);
   };
 
-  // Insert blank page or delete current page
   const insertBlankPage = () => {
     const blank = document.createElement('canvas');
     blank.width = 612;
@@ -155,7 +153,6 @@ export default function PdfEditorAndSigner({ toolId }) {
     setActivePage(0);
   };
 
-  // Export edited/signed PDF with pdf-lib
   const exportPdf = async () => {
     if (!pdfBuffer) return;
     const doc = await PDFDocument.load(pdfBuffer, { ignoreEncryption: true });
@@ -381,20 +378,34 @@ export default function PdfEditorAndSigner({ toolId }) {
             ))}
           </div>
 
-          {/* Interactive PDF Canvas Stage */}
+          {/* Interactive PDF Canvas Stage (Mobile Touch + Desktop Mouse) */}
           <div className="overflow-auto bg-slate-200 p-4 rounded-xl border border-slate-300 flex justify-center">
             <div
               ref={stageRef}
-              onMouseDown={onStageMouseDown}
-              onMouseMove={onStageMouseMove}
-              onMouseUp={onStageMouseUp}
+              onPointerDown={onStagePointerDown}
+              onPointerMove={onStagePointerMove}
+              onPointerUp={onStagePointerUp}
+              onPointerCancel={onStagePointerUp}
               style={{
                 width: currentPageObj.width * zoom,
                 height: currentPageObj.height * zoom,
+                touchAction: 'none',
               }}
-              className="relative bg-white shadow-lg select-none"
+              className="relative bg-white shadow-lg select-none touch-none"
             >
               <img src={currentPageObj.previewUrl} alt="PDF Page" className="w-full h-full pointer-events-none" />
+
+              {/* Live stroke preview while drawing on touch/mouse */}
+              {isDrawing && currentStroke.length > 1 && (
+                <svg className="absolute inset-0 w-full h-full pointer-events-none">
+                  <polyline
+                    fill="none"
+                    stroke={color}
+                    strokeWidth="2.5"
+                    points={currentStroke.map((pt) => `${pt.x * zoom},${pt.y * zoom}`).join(' ')}
+                  />
+                </svg>
+              )}
 
               {/* Render placed elements */}
               {elements
@@ -411,14 +422,19 @@ export default function PdfEditorAndSigner({ toolId }) {
                   return (
                     <div
                       key={el.id}
-                      onMouseDown={(e) => {
+                      onPointerDown={(e) => {
                         e.stopPropagation();
                         setSelectedId(el.id);
-                        const rect = stageRef.current.getBoundingClientRect();
-                        setDragOffset({
-                          dx: (e.clientX - rect.left) / zoom - el.x,
-                          dy: (e.clientY - rect.top) / zoom - el.y,
-                        });
+                        if (stageRef.current) {
+                          const rect = stageRef.current.getBoundingClientRect();
+                          setDragOffset({
+                            dx: (e.clientX - rect.left) / zoom - el.x,
+                            dy: (e.clientY - rect.top) / zoom - el.y,
+                          });
+                        }
+                        if (stageRef.current?.setPointerCapture) {
+                          stageRef.current.setPointerCapture(e.pointerId);
+                        }
                       }}
                       style={{
                         left: el.x * zoom,
@@ -442,8 +458,9 @@ export default function PdfEditorAndSigner({ toolId }) {
                             ? `2px solid ${el.color}`
                             : 'none',
                         borderRadius: el.type === 'circle' ? '9999px' : '0px',
+                        touchAction: 'none',
                       }}
-                      className="absolute cursor-move flex items-center"
+                      className="absolute cursor-move flex items-center touch-none"
                     >
                       {(el.type === 'text' || el.type === 'link') && (
                         <span className={el.type === 'link' ? 'underline text-blue-600' : ''}>{el.text}</span>
