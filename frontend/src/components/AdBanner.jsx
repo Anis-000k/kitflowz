@@ -1,19 +1,19 @@
 import { useEffect } from 'react';
 
-const ADS_ENABLED = false; // Flip to true once Google AdSense approves your domain
+const ADS_ENABLED = true;
 
-export default function AdBanner({ slotId = '1234567890', format = 'auto' }) {
+export default function AdBanner({ slotId = '8041562843', format = 'auto' }) {
   useEffect(() => {
     if (!ADS_ENABLED) return;
     try {
       (window.adsbygoogle = window.adsbygoogle || []).push({});
     } catch {}
-  }, []);
+  }, [slotId]);
 
   if (!ADS_ENABLED) return null;
 
   return (
-    <div className="my-6 w-full min-h-[100px] flex items-center justify-center bg-slate-50 border border-slate-200 rounded-xl overflow-hidden">
+    <div className="my-6 w-full min-h-[100px] flex items-center justify-center overflow-hidden">
       <ins
         className="adsbygoogle"
         style={{ display: 'block', width: '100%' }}

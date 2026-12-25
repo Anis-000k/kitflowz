@@ -4,6 +4,7 @@ import { CATEGORIES, TOOLS } from '../data/toolsData';
 import SearchBar from '../components/SearchBar';
 import ToolCard from '../components/ToolCard';
 import { usePageSeo } from '../hooks/usePageSeo';
+import AdBanner from '../components/AdBanner';
 
 export default function Home() {
   const [query, setQuery] = useState('');
@@ -55,6 +56,7 @@ export default function Home() {
           <p className="text-sm text-slate-500">No tools matched "{query}".</p>
         )}
       </section>
+      <AdBanner slotId="8041562843" />
 
       {/* 16 Categories Grid */}
       <section>
