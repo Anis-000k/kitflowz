@@ -1,0 +1,36 @@
+import fs from 'fs';
+import { CATEGORIES, TOOLS } from './src/data/toolsData.js';
+
+const DOMAIN = 'https://kitflowz.com'; // Replace with your domain
+const today = new Date().toISOString().split('T')[0];
+
+const urls = [
+  { loc: `${DOMAIN}/`, priority: '1.0', freq: 'daily' },
+  ...CATEGORIES.map((c) => ({
+    loc: `${DOMAIN}/category/${c.slug}`,
+    priority: '0.8',
+    freq: 'weekly',
+  })),
+  ...TOOLS.map((t) => ({
+    loc: `${DOMAIN}/tool/${t.id}`,
+    priority: '0.7',
+    freq: 'weekly',
+  })),
+];
+
+const xml = `<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://sitemaps.org">
+${urls
+  .map(
+    (u) => `  <url>
+    <loc>${u.loc}</loc>
+    <lastmod>${today}</lastmod>
+    <changefreq>${u.freq}</changefreq>
+    <priority>${u.priority}</priority>
+  </url>`
+  )
+  .join('\n')}
+</urlset>`;
+
+fs.writeFileSync('./public/sitemap.xml', xml, 'utf-8');
+console.log(`Generated sitemap.xml with ${urls.length} URLs!`);
