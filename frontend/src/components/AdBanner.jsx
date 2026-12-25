@@ -17,7 +17,7 @@ export default function AdBanner({ slotId = '1234567890', format = 'auto' }) {
       <ins
         className="adsbygoogle"
         style={{ display: 'block', width: '100%' }}
-        data-ad-client="ca-pub-XXXXXXXXXXXXXXXX"
+        data-ad-client="ca-pub-2875035426153208"
         data-ad-slot={slotId}
         data-ad-format={format}
         data-full-width-responsive="true"
