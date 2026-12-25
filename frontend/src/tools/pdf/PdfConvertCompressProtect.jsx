@@ -238,8 +238,8 @@ export default function PdfConvertCompressProtect({ toolId }) {
   const isImagesToPdf = toolId.includes('images-to-pdf') || toolId.includes('jpg-to-pdf') || toolId.includes('png-to-pdf');
   const isPdfToImages = toolId.includes('pdf-to-images') || toolId.includes('pdf-to-jpg') || toolId.includes('pdf-to-png');
   const isCompress = toolId.includes('compress');
-  const isProtect = toolId.includes('protect') || toolId.includes('locker');
-  const isUnlock = !isProtect && (toolId.includes('unlock') || toolId.includes('remover'));
+  const isUnlock = toolId.includes('unlock') || toolId.includes('remove');
+  const isProtect = !isUnlock && (toolId.includes('protect') || toolId.includes('lock'));
 
   return (
     <div className="space-y-4">
