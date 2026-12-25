@@ -95,50 +95,35 @@ export default function PdfEditorAndSigner({ toolId }) {
     setSelectedId(id);
   };
 
-  // Extract clientX/clientY from either Touch or Mouse event
-  const getCoords = (e) => {
-    if (e.touches && e.touches.length > 0) {
-      return { clientX: e.touches[0].clientX, clientY: e.touches[0].clientY };
-    }
-    if (e.changedTouches && e.changedTouches.length > 0) {
-      return { clientX: e.changedTouches[0].clientX, clientY: e.changedTouches[0].clientY };
-    }
-    return { clientX: e.clientX, clientY: e.clientY };
-  };
-
+  // --- UNIFIED POINTER DRAG LOGIC (Works perfectly on Mobile & Desktop) ---
   const startElementDrag = (e, el) => {
-    e.stopPropagation();
-    if (e.cancelable) e.preventDefault();
+    e.stopPropagation(); // Prevents triggering the drawing tool on the background
     setSelectedId(el.id);
     if (!stageRef.current) return;
-    const { clientX, clientY } = getCoords(e);
+    
     const rect = stageRef.current.getBoundingClientRect();
     dragStateRef.current = {
       id: el.id,
-      dx: (clientX - rect.left) / zoom - el.x,
-      dy: (clientY - rect.top) / zoom - el.y,
+      dx: (e.clientX - rect.left) / zoom - el.x,
+      dy: (e.clientY - rect.top) / zoom - el.y,
     };
   };
 
   const onStageStart = (e) => {
     if (activeTool !== 'draw' || !stageRef.current) return;
-    if (e.cancelable) e.preventDefault();
-    const { clientX, clientY } = getCoords(e);
     const rect = stageRef.current.getBoundingClientRect();
     setIsDrawing(true);
-    setCurrentStroke([{ x: (clientX - rect.left) / zoom, y: (clientY - rect.top) / zoom }]);
+    setCurrentStroke([{ x: (e.clientX - rect.left) / zoom, y: (e.clientY - rect.top) / zoom }]);
   };
 
   const onStageMove = (e) => {
     if (!stageRef.current) return;
     const draggingId = dragStateRef.current.id;
     if (!draggingId && !(isDrawing && activeTool === 'draw')) return;
-    if (e.cancelable) e.preventDefault();
 
-    const { clientX, clientY } = getCoords(e);
     const rect = stageRef.current.getBoundingClientRect();
-    const mx = (clientX - rect.left) / zoom;
-    const my = (clientY - rect.top) / zoom;
+    const mx = (e.clientX - rect.left) / zoom;
+    const my = (e.clientY - rect.top) / zoom;
 
     if (isDrawing && activeTool === 'draw') {
       setCurrentStroke((prev) => [...prev, { x: mx, y: my }]);
@@ -410,21 +395,18 @@ export default function PdfEditorAndSigner({ toolId }) {
             Touch & drag any text, shape, or signature inside the PDF box to move it.
           </p>
 
-          {/* Interactive PDF Canvas Stage (Explicit Touch + Mouse) */}
+          {/* Interactive PDF Canvas Stage (Unified Pointer Events for Mobile & Desktop) */}
           <div className="bg-slate-200 p-2 sm:p-4 rounded-xl border border-slate-300 flex justify-center overflow-x-auto">
             <div
               ref={stageRef}
-              onMouseDown={onStageStart}
-              onMouseMove={onStageMove}
-              onMouseUp={onStageEnd}
-              onMouseLeave={onStageEnd}
-              onTouchStart={onStageStart}
-              onTouchMove={onStageMove}
-              onTouchEnd={onStageEnd}
+              onPointerDown={onStageStart}
+              onPointerMove={onStageMove}
+              onPointerUp={onStageEnd}
+              onPointerLeave={onStageEnd}
               style={{
                 width: currentPageObj.width * zoom,
                 height: currentPageObj.height * zoom,
-                touchAction: 'none',
+                touchAction: 'none', // CRITICAL: Prevents mobile browser from scrolling while dragging
               }}
               className="relative bg-white shadow-lg select-none shrink-0"
             >
@@ -455,8 +437,7 @@ export default function PdfEditorAndSigner({ toolId }) {
                   return (
                     <div
                       key={el.id}
-                      onMouseDown={(e) => startElementDrag(e, el)}
-                      onTouchStart={(e) => startElementDrag(e, el)}
+                      onPointerDown={(e) => startElementDrag(e, el)}
                       style={{
                         left: el.x * zoom,
                         top: el.y * zoom,
@@ -479,9 +460,10 @@ export default function PdfEditorAndSigner({ toolId }) {
                             ? `2px solid ${el.color}`
                             : '1px dashed #94a3b8',
                         borderRadius: el.type === 'circle' ? '9999px' : '0px',
-                        touchAction: 'none',
+                        touchAction: 'none', // CRITICAL: Allows element to be dragged without scrolling page
+                        cursor: 'move',
                       }}
-                      className="absolute cursor-move flex items-center"
+                      className="absolute flex items-center"
                     >
                       {(el.type === 'text' || el.type === 'link') && (
                         <span className={el.type === 'link' ? 'underline text-blue-600' : ''}>{el.text}</span>
