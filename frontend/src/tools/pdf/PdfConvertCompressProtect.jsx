@@ -10,11 +10,8 @@ export default function PdfConvertCompressProtect({ toolId }) {
   const [status, setStatus] = useState('');
   const [busy, setBusy] = useState(false);
 
-  // Compressor & Image conversion options
   const [compressQuality, setCompressQuality] = useState(0.55);
   const [imgFormat, setImgFormat] = useState('image/jpeg');
-
-  // Password protector / unlocker state
   const [password, setPassword] = useState('');
 
   const handleFileChange = (e) => {
@@ -22,9 +19,7 @@ export default function PdfConvertCompressProtect({ toolId }) {
     setStatus('');
   };
 
-  // =========================================================================
   // 1. PDF TO WORD / TEXT EXTRACTOR
-  // =========================================================================
   const handlePdfToText = async () => {
     const file = files[0];
     if (!file) return setStatus('Please upload a PDF file first.');
@@ -36,13 +31,7 @@ export default function PdfConvertCompressProtect({ toolId }) {
       const isDoc = toolId.includes('word');
       const mime = isDoc ? 'application/msword' : 'text/plain;charset=utf-8';
       const ext = isDoc ? 'doc' : 'txt';
-      const blob = new Blob([text || 'No selectable text found in this PDF.'], { type: mime });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = `kitflowz-extracted.${ext}`;
-      a.click();
-      URL.revokeObjectURL(url);
+      triggerDownload(new Blob([text || 'No selectable text found in this PDF.'], { type: mime }), `kitflowz-extracted.${ext}`, mime);
       setStatus(`Extracted text downloaded as .${ext.toUpperCase()}!`);
     } catch (err) {
       setStatus(`Error: ${err.message}`);
@@ -51,9 +40,7 @@ export default function PdfConvertCompressProtect({ toolId }) {
     }
   };
 
-  // =========================================================================
-  // 2. PDF TO IMAGES (Exports ZIP of JPG/PNG pages)
-  // =========================================================================
+  // 2. PDF TO IMAGES
   const handlePdfToImages = async () => {
     const file = files[0];
     if (!file) return setStatus('Please upload a PDF file first.');
@@ -71,12 +58,7 @@ export default function PdfConvertCompressProtect({ toolId }) {
       });
 
       const zipBlob = await zip.generateAsync({ type: 'blob' });
-      const url = URL.createObjectURL(zipBlob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = 'kitflowz-pdf-pages.zip';
-      a.click();
-      URL.revokeObjectURL(url);
+      triggerDownload(zipBlob, 'kitflowz-pdf-pages.zip', 'application/zip');
       setStatus(`Converted ${pages.length} page(s) into a ZIP file!`);
     } catch (err) {
       setStatus(`Error: ${err.message}`);
@@ -85,9 +67,7 @@ export default function PdfConvertCompressProtect({ toolId }) {
     }
   };
 
-  // =========================================================================
   // 3. IMAGES TO PDF
-  // =========================================================================
   const handleImagesToPdf = async () => {
     if (!files.length) return setStatus('Please upload one or more images first.');
     setBusy(true);
@@ -113,9 +93,7 @@ export default function PdfConvertCompressProtect({ toolId }) {
     }
   };
 
-  // =========================================================================
   // 4. PDF COMPRESSOR
-  // =========================================================================
   const handleCompressPdf = async () => {
     const file = files[0];
     if (!file) return setStatus('Please upload a PDF file first.');
@@ -156,9 +134,7 @@ export default function PdfConvertCompressProtect({ toolId }) {
     }
   };
 
-  // =========================================================================
   // 5. PDF PASSWORD PROTECTOR (100% Instant Client-Side Encryption)
-  // =========================================================================
   const handleProtectPdf = async () => {
     const file = files[0];
     if (!file) return setStatus('Please upload a PDF file first.');
@@ -177,9 +153,7 @@ export default function PdfConvertCompressProtect({ toolId }) {
     }
   };
 
-  // =========================================================================
   // 6. PDF UNLOCKER / PASSWORD REMOVER
-  // =========================================================================
   const handleUnlockPdf = async () => {
     const file = files[0];
     if (!file) return setStatus('Please upload a locked PDF file first.');
@@ -198,11 +172,10 @@ export default function PdfConvertCompressProtect({ toolId }) {
     }
   };
 
-  const isImagesToPdf = toolId === 'images-to-pdf' || toolId === 'jpg-to-pdf' || toolId === 'png-to-pdf';
-  const isPdfToImages = toolId === 'pdf-to-images' || toolId === 'pdf-to-jpg' || toolId === 'pdf-to-png';
-  const isCompress = toolId === 'pdf-compressor' || toolId === 'compress-pdf';
-  const isProtect = toolId === 'pdf-password-protector' || toolId === 'protect-pdf';
-  const isUnlock = toolId.includes('unlock') || toolId.includes('password-remover');
+  const isImagesToPdf = toolId.includes('images-to-pdf') || toolId.includes('jpg-to-pdf') || toolId.includes('png-to-pdf');
+  const isPdfToImages = toolId.includes('pdf-to-images') || toolId.includes('pdf-to-jpg') || toolId.includes('pdf-to-png');
+  const isCompress = toolId.includes('compress');
+  const isPasswordTool = toolId.includes('password') || toolId.includes('protect') || toolId.includes('unlock');
 
   return (
     <div className="space-y-4">
@@ -255,63 +228,73 @@ export default function PdfConvertCompressProtect({ toolId }) {
         </div>
       )}
 
-      {(isProtect || isUnlock) && (
-        <div className="max-w-sm">
-          <label className="block text-xs font-semibold text-slate-600 mb-1">
-            {isProtect ? 'Set PDF Password' : 'Current PDF Password (if required)'}
-          </label>
-          <input
-            type="password"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            placeholder={isProtect ? 'Enter password to lock PDF...' : 'Enter password to unlock...'}
-            className="w-full p-2.5 border border-slate-300 rounded-lg text-sm bg-white"
-          />
+      {isPasswordTool && (
+        <div className="space-y-3">
+          <div className="max-w-sm">
+            <label className="block text-xs font-semibold text-slate-600 mb-1">Set PDF Password</label>
+            <input
+              type="password"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              placeholder="Enter password to lock PDF..."
+              className="w-full p-2.5 border border-slate-300 rounded-lg text-sm bg-white"
+            />
+          </div>
+
+          <div className="flex flex-wrap gap-2">
+            <button
+              disabled={busy}
+              onClick={handleProtectPdf}
+              className="inline-flex items-center gap-2 px-5 py-2.5 bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-white text-sm font-semibold rounded-lg"
+            >
+              <Lock className="w-4 h-4" />
+              {busy ? 'Encrypting...' : 'Lock & Download PDF'}
+            </button>
+
+            <button
+              disabled={busy}
+              onClick={handleUnlockPdf}
+              className="inline-flex items-center gap-2 px-5 py-2.5 bg-slate-800 hover:bg-slate-900 disabled:opacity-50 text-white text-sm font-semibold rounded-lg"
+            >
+              <Unlock className="w-4 h-4" />
+              Unlock & Download PDF
+            </button>
+          </div>
         </div>
       )}
 
-      <button
-        disabled={busy}
-        onClick={
-          isImagesToPdf
-            ? handleImagesToPdf
-            : isPdfToImages
-            ? handlePdfToImages
+      {!isPasswordTool && (
+        <button
+          disabled={busy}
+          onClick={
+            isImagesToPdf
+              ? handleImagesToPdf
+              : isPdfToImages
+              ? handlePdfToImages
+              : isCompress
+              ? handleCompressPdf
+              : handlePdfToText
+          }
+          className="inline-flex items-center gap-2 px-5 py-2.5 bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-white text-sm font-semibold rounded-lg"
+        >
+          {isCompress ? (
+            <Minimize2 className="w-4 h-4" />
+          ) : isImagesToPdf || isPdfToImages ? (
+            <ImageIcon className="w-4 h-4" />
+          ) : (
+            <FileText className="w-4 h-4" />
+          )}
+          {busy
+            ? 'Processing...'
             : isCompress
-            ? handleCompressPdf
-            : isProtect
-            ? handleProtectPdf
-            : isUnlock
-            ? handleUnlockPdf
-            : handlePdfToText
-        }
-        className="inline-flex items-center gap-2 px-5 py-2.5 bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-white text-sm font-semibold rounded-lg"
-      >
-        {isProtect ? (
-          <Lock className="w-4 h-4" />
-        ) : isUnlock ? (
-          <Unlock className="w-4 h-4" />
-        ) : isCompress ? (
-          <Minimize2 className="w-4 h-4" />
-        ) : isImagesToPdf || isPdfToImages ? (
-          <ImageIcon className="w-4 h-4" />
-        ) : (
-          <FileText className="w-4 h-4" />
-        )}
-        {busy
-          ? 'Processing...'
-          : isProtect
-          ? 'Encrypt & Download PDF'
-          : isUnlock
-          ? 'Unlock & Download PDF'
-          : isCompress
-          ? 'Compress & Download PDF'
-          : isImagesToPdf
-          ? 'Convert Images to PDF'
-          : isPdfToImages
-          ? 'Convert PDF to Images (ZIP)'
-          : 'Extract & Download Text'}
-      </button>
+            ? 'Compress & Download PDF'
+            : isImagesToPdf
+            ? 'Convert Images to PDF'
+            : isPdfToImages
+            ? 'Convert PDF to Images (ZIP)'
+            : 'Extract & Download Text'}
+        </button>
+      )}
 
       {status && (
         <p className="text-xs font-semibold text-indigo-700 bg-indigo-50 border border-indigo-200 p-3 rounded-lg">
