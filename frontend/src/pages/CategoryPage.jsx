@@ -7,6 +7,12 @@ export default function CategoryPage() {
   const { slug } = useParams();
   const category = CATEGORIES.find((c) => c.slug === slug);
 
+  usePageSeo({
+    title: category ? `${category.name} — Free Online Tools | KitFlowz` : 'Category Not Found | KitFlowz',
+    description: category ? `Free online ${category.name.toLowerCase()} by KitFlowz. Fast, secure, and runs directly in your browser.` : '',
+    path: `/category/${slug}`,
+  });
+
   if (!category) {
     return (
       <div className="text-center py-12">
@@ -19,11 +25,7 @@ export default function CategoryPage() {
   }
 
   const categoryTools = TOOLS.filter((t) => t.category === category.slug);
-  usePageSeo({
-  title: category ? `${category.name} — Free Online Tools | KitFlowz` : 'Category Not Found | KitFlowz',
-  description: category ? `Free online ${category.name.toLowerCase()} by KitFlowz. Fast, secure, and runs directly in your browser.` : '',
-  path: `/category/${category.slug}`,
-  });
+
   return (
     <div className="space-y-6">
       <div className="bg-white border border-slate-200 rounded-xl p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">

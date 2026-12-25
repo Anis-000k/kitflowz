@@ -1,5 +1,7 @@
 import { useParams, Link } from 'react-router-dom';
 import { TOOLS, CATEGORIES } from '../data/toolsData';
+import { usePageSeo } from '../hooks/usePageSeo';
+import AdBanner from '../components/AdBanner';
 
 // Import all the batch files
 import TextToolsBatch from '../tools/TextToolsBatch';
@@ -18,11 +20,16 @@ import BusinessToolsBatch from '../tools/BusinessToolsBatch';
 import SocialToolsBatch from '../tools/SocialToolsBatch';
 import StudentToolsBatch from '../tools/StudentToolsBatch';
 import MarketingToolsBatch from '../tools/MarketingToolsBatch';
-import { usePageSeo } from '../hooks/usePageSeo';
 
 export default function ToolPage() {
   const { toolId } = useParams();
   const tool = TOOLS.find((t) => t.id === toolId);
+
+  usePageSeo({
+    title: tool ? `${tool.name} — Free Online Tool | KitFlowz` : 'Tool Not Found | KitFlowz',
+    description: tool ? `Use ${tool.name} online for free on KitFlowz. Fast, private, zero-storage browser tool.` : '',
+    path: `/tool/${toolId}`,
+  });
 
   if (!tool) {
     return (
@@ -58,11 +65,6 @@ export default function ToolPage() {
       default: return null;
     }
   };
-  usePageSeo({
-  title: tool ? `${tool.name} — Free Online Tool | KitFlowz` : 'Tool Not Found | KitFlowz',
-  description: tool ? `Use ${tool.name} online for free on KitFlowz. Fast, private, zero-storage browser tool.` : '',
-  path: `/tool/${toolId}`,
-  });
 
   return (
     <div className="space-y-4">
@@ -72,9 +74,11 @@ export default function ToolPage() {
         </Link>
       )}
       <div className="bg-white border border-slate-200 rounded-xl p-6">
-        <h1 className="text-2xl font-bold text-slate-900 mb-1">{tool.name}</h1>
+        <h1 className="text-2xl font-bold text-slate-900 mb-6">{tool.name}</h1>
         {renderToolWorkspace()}
       </div>
+
+      <AdBanner slotId="1234567890" />
     </div>
   );
 }
