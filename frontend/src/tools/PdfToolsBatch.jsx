@@ -8,17 +8,16 @@ export default function PdfToolsBatch({ toolId }) {
     return <PdfEditorAndSigner toolId={toolId} />;
   }
 
-  // #3 Compressor, #4 PDF to JPG, #8 Unlocker, #9 Protector, #12 Watermark
+  // #3 Compressor, #4 PDF to JPG, #8 Unlocker, #9 Protector
   if (
     toolId.includes('compressor') ||
     toolId === 'pdf-to-jpg' ||
     toolId === 'pdf-unlocker' ||
-    toolId === 'pdf-protector' ||
-    toolId === 'pdf-watermark'
+    toolId === 'pdf-protector'
   ) {
     return <PdfConvertCompressProtect toolId={toolId} />;
   }
 
-  // #1 Merger, #2 Splitter, #5 JPG to PDF, #7 Rotator, #10 Page Remover, #11 Page Extractor
+  // #1 Merger, #2 Splitter, #5 JPG to PDF, #7 Rotator, #10 Page Remover, #11 Page Extractor, #12 Watermark
   return <PdfOrganizeTools toolId={toolId} />;
 }
