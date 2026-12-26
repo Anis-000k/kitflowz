@@ -5,6 +5,10 @@ import SearchBar from '../components/SearchBar';
 import ToolCard from '../components/ToolCard';
 import { usePageSeo } from '../hooks/usePageSeo';
 import AdBanner from '../components/AdBanner';
+import {
+  AdsterraNativeBanner,
+  AdsterraDisplay300x250,
+} from '../components/AdsterraUnits';
 
 export default function Home() {
   const [query, setQuery] = useState('');
@@ -23,11 +27,14 @@ export default function Home() {
       c.name.toLowerCase().includes(q) ||
       c.description.toLowerCase().includes(q)
   );
+
   usePageSeo({
-  title: 'KitFlowz — Free Online PDF, Image, Developer & SEO Tools',
-  description: 'Fast, 100% private browser-based utilities for PDFs, images, text, calculators, SEO, and developers with zero file storage.',
-  path: '/',
+    title: 'KitFlowz — Free Online PDF, Image, Developer & SEO Tools',
+    description:
+      'Fast, 100% private browser-based utilities for PDFs, images, text, calculators, SEO, and developers with zero file storage.',
+    path: '/',
   });
+
   return (
     <div className="space-y-8">
       {/* Hero + Search */}
@@ -56,6 +63,8 @@ export default function Home() {
           <p className="text-sm text-slate-500">No tools matched "{query}".</p>
         )}
       </section>
+
+      {/* Existing Google AdSense Banner */}
       <AdBanner slotId="8041562843" />
 
       {/* 16 Categories Grid */}
@@ -85,6 +94,10 @@ export default function Home() {
           })}
         </div>
       </section>
+
+      {/* Adsterra Native & 300x250 Banners Below Categories */}
+      <AdsterraNativeBanner />
+      <AdsterraDisplay300x250 />
     </div>
   );
 }
