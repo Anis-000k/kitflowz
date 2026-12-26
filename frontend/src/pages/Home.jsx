@@ -5,10 +5,6 @@ import SearchBar from '../components/SearchBar';
 import ToolCard from '../components/ToolCard';
 import { usePageSeo } from '../hooks/usePageSeo';
 import AdBanner from '../components/AdBanner';
-import {
-  AdsterraNativeBanner,
-  AdsterraDisplay300x250,
-} from '../components/AdsterraUnits';
 
 export default function Home() {
   const [query, setQuery] = useState('');
@@ -64,7 +60,6 @@ export default function Home() {
         )}
       </section>
 
-      {/* Existing Google AdSense Banner */}
       <AdBanner slotId="8041562843" />
 
       {/* 16 Categories Grid */}
@@ -94,10 +89,6 @@ export default function Home() {
           })}
         </div>
       </section>
-
-      {/* Adsterra Native & 300x250 Banners Below Categories */}
-      <AdsterraNativeBanner />
-      <AdsterraDisplay300x250 />
     </div>
   );
 }
