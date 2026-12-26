@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://kitflowz.online
+Sitemap: https://kitflowz.online/sitemap.xml
