@@ -16,11 +16,6 @@ import BusinessToolsBatch from '../tools/BusinessToolsBatch';
 import SocialToolsBatch from '../tools/SocialToolsBatch';
 import StudentToolsBatch from '../tools/StudentToolsBatch';
 import MarketingToolsBatch from '../tools/MarketingToolsBatch';
-import {
-  AdsterraNativeBanner,
-  AdsterraDisplay300x250,
-  AdsterraSmartlinkCard,
-} from '../components/AdsterraUnits';
 
 export default function ToolPage() {
   const { toolId } = useParams();

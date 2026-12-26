@@ -5,10 +5,6 @@ import SearchBar from '../components/SearchBar';
 import ToolCard from '../components/ToolCard';
 import { usePageSeo } from '../hooks/usePageSeo';
 import AdBanner from '../components/AdBanner';
-import {
-  AdsterraNativeBanner,
-  AdsterraDisplay300x250,
-} from '../components/AdsterraUnits';
 
 export default function Home() {
   const [query, setQuery] = useState('');
