@@ -95,15 +95,6 @@ export default function ToolPage() {
         <p className="text-sm text-slate-600 mb-6">{tool.description}</p>
         {renderToolWorkspace()}
       </div>
-
-      {/* Sponsored Smartlink CTA */}
-      <AdsterraSmartlinkCard />
-
-      {/* Native Banner Below Workspace */}
-      <AdsterraNativeBanner />
-
-      {/* 300x250 Display Banner */}
-      <AdsterraDisplay300x250 />
     </div>
   );
 }

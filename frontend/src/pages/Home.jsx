@@ -94,10 +94,6 @@ export default function Home() {
           })}
         </div>
       </section>
-
-      {/* Adsterra Native & 300x250 Banners Below Categories */}
-      <AdsterraNativeBanner />
-      <AdsterraDisplay300x250 />
     </div>
   );
 }
