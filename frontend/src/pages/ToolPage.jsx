@@ -1,9 +1,5 @@
 import { useParams, Link } from 'react-router-dom';
 import { TOOLS, CATEGORIES } from '../data/toolsData';
-import { usePageSeo } from '../hooks/usePageSeo';
-import AdBanner from '../components/AdBanner';
-
-// Import all the batch files
 import TextToolsBatch from '../tools/TextToolsBatch';
 import MathToolsBatch from '../tools/MathToolsBatch';
 import CalculatorToolsBatch from '../tools/CalculatorToolsBatch';
@@ -20,16 +16,15 @@ import BusinessToolsBatch from '../tools/BusinessToolsBatch';
 import SocialToolsBatch from '../tools/SocialToolsBatch';
 import StudentToolsBatch from '../tools/StudentToolsBatch';
 import MarketingToolsBatch from '../tools/MarketingToolsBatch';
+import {
+  AdsterraNativeBanner,
+  AdsterraDisplay300x250,
+  AdsterraSmartlinkCard,
+} from '../components/AdsterraUnits';
 
 export default function ToolPage() {
   const { toolId } = useParams();
   const tool = TOOLS.find((t) => t.id === toolId);
-
-  usePageSeo({
-    title: tool ? `${tool.name} — Free Online Tool | KitFlowz` : 'Tool Not Found | KitFlowz',
-    description: tool ? `Use ${tool.name} online for free on KitFlowz. Fast, private, zero-storage browser tool.` : '',
-    path: `/tool/${toolId}`,
-  });
 
   if (!tool) {
     return (
@@ -46,39 +41,69 @@ export default function ToolPage() {
 
   const renderToolWorkspace = () => {
     switch (tool.category) {
-      case 'text-tools': return <TextToolsBatch toolId={tool.id} />;
-      case 'math-tools': return <MathToolsBatch toolId={tool.id} />;
-      case 'calculator-tools': return <CalculatorToolsBatch toolId={tool.id} />;
-      case 'seo-tools': return <SeoToolsBatch toolId={tool.id} />;
-      case 'time-date-tools': return <TimeToolsBatch toolId={tool.id} />;
-      case 'pdf-tools': return <PdfToolsBatch toolId={tool.id} />;
-      case 'image-tools': return <ImageToolsBatch toolId={tool.id} />;
-      case 'file-tools': return <FileToolsBatch toolId={tool.id} />;
-      case 'design-tools': return <DesignToolsBatch toolId={tool.id} />;
-      case 'security-tools': return <SecurityToolsBatch toolId={tool.id} />;
-      case 'developer-tools': return <DeveloperToolsBatch toolId={tool.id} />;
-      case 'text-language-tools': return <LanguageToolsBatch toolId={tool.id} />;
-      case 'business-tools': return <BusinessToolsBatch toolId={tool.id} />;
-      case 'social-media-tools': return <SocialToolsBatch toolId={tool.id} />;
-      case 'student-tools': return <StudentToolsBatch toolId={tool.id} />;
-      case 'marketing-tools': return <MarketingToolsBatch toolId={tool.id} />;
-      default: return null;
+      case 'text-tools':
+        return <TextToolsBatch toolId={tool.id} />;
+      case 'math-tools':
+        return <MathToolsBatch toolId={tool.id} />;
+      case 'calculator-tools':
+        return <CalculatorToolsBatch toolId={tool.id} />;
+      case 'seo-tools':
+        return <SeoToolsBatch toolId={tool.id} />;
+      case 'time-date-tools':
+        return <TimeToolsBatch toolId={tool.id} />;
+      case 'pdf-tools':
+        return <PdfToolsBatch toolId={tool.id} />;
+      case 'image-tools':
+        return <ImageToolsBatch toolId={tool.id} />;
+      case 'file-tools':
+        return <FileToolsBatch toolId={tool.id} />;
+      case 'design-tools':
+        return <DesignToolsBatch toolId={tool.id} />;
+      case 'security-tools':
+        return <SecurityToolsBatch toolId={tool.id} />;
+      case 'developer-tools':
+        return <DeveloperToolsBatch toolId={tool.id} />;
+      case 'text-language-tools':
+        return <LanguageToolsBatch toolId={tool.id} />;
+      case 'business-tools':
+        return <BusinessToolsBatch toolId={tool.id} />;
+      case 'social-media-tools':
+        return <SocialToolsBatch toolId={tool.id} />;
+      case 'student-tools':
+        return <StudentToolsBatch toolId={tool.id} />;
+      case 'marketing-tools':
+        return <MarketingToolsBatch toolId={tool.id} />;
+      default:
+        return null;
     }
   };
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-6">
       {category && (
-        <Link to={`/category/${category.slug}`} className="inline-block text-xs font-medium text-indigo-600 hover:underline mb-2">
+        <Link
+          to={`/category/${category.slug}`}
+          className="inline-block text-xs font-medium text-indigo-600 hover:underline"
+        >
           ← Back to {category.name}
         </Link>
       )}
+
+      {/* Main Tool Workspace */}
       <div className="bg-white border border-slate-200 rounded-xl p-6">
-        <h1 className="text-2xl font-bold text-slate-900 mb-6">{tool.name}</h1>
+        <h1 className="text-2xl font-bold text-slate-900 mb-1">{tool.name}</h1>
+        <p className="text-sm text-slate-600 mb-6">{tool.description}</p>
         {renderToolWorkspace()}
       </div>
 
-      <AdBanner slotId="1234567890" />
+      {/* Sponsored Smartlink CTA */}
+      <AdsterraSmartlinkCard />
+
+      {/* Native Banner Below Workspace */}
+      <AdsterraNativeBanner />
+
+      {/* 300x250 Display Banner */}
+      <AdsterraDisplay300x250 />
     </div>
   );
 }
