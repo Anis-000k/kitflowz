@@ -1,7 +1,7 @@
 import fs from 'fs';
 import { CATEGORIES, TOOLS } from './src/data/toolsData.js';
 
-const DOMAIN = 'https://kitflowz.vercel.app'; // Replace with your domain
+const DOMAIN = 'https://kitflowz.online'; // Replace with your domain
 const today = new Date().toISOString().split('T')[0];
 
 const urls = [
