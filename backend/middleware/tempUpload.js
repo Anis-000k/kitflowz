@@ -10,19 +10,26 @@ if (!fs.existsSync(TEMP_DIR)) {
   fs.mkdirSync(TEMP_DIR, { recursive: true });
 }
 
-// 2. Give every uploaded file a unique random name so files never overwrite each other
+// 2. Give every uploaded file a unique random name with a sanitized extension
 const storage = multer.diskStorage({
   destination: (req, file, cb) => cb(null, TEMP_DIR),
   filename: (req, file, cb) => {
-    const uniqueName = `${Date.now()}-${crypto.randomBytes(8).toString('hex')}${path.extname(file.originalname)}`;
+    const rawExt = path.extname(file.originalname).toLowerCase();
+    const safeExt = /^\.[a-z0-9]{1,8}$/.test(rawExt) ? rawExt : '.bin';
+    const uniqueName = `${Date.now()}-${crypto.randomBytes(8).toString('hex')}${safeExt}`;
     cb(null, uniqueName);
   },
 });
 
-// 3. Enforce a 25 MB maximum upload limit
+// 3. Enforce strict limits: max 25 MB, max 1 file, max 5 text fields
 const upload = multer({
   storage,
-  limits: { fileSize: 25 * 1024 * 1024 },
+  limits: {
+    fileSize: 25 * 1024 * 1024,
+    files: 1,
+    fields: 5,
+    fieldSize: 1024,
+  },
 });
 
 // 4. Delete the uploaded temp file immediately once the API sends its response
@@ -47,7 +54,7 @@ const autoCleanup = (req, res, next) => {
 };
 
 // 5. Safety sweep: every 5 minutes, delete any leftover files older than 10 minutes
-setInterval(() => {
+const sweepTimer = setInterval(() => {
   fs.readdir(TEMP_DIR, (err, files) => {
     if (err) return;
     const now = Date.now();
@@ -61,5 +68,7 @@ setInterval(() => {
     });
   });
 }, 5 * 60 * 1000);
+
+sweepTimer.unref();
 
 module.exports = { upload, autoCleanup };
