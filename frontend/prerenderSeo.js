@@ -22,15 +22,14 @@ function escapeHtml(str) {
     .replace(/"/g, '&quot;');
 }
 
-function buildRouteHtml({ title, description, urlPath, innerHtml }) {
+function buildRouteHtml({ title, description, urlPath, jsonLd }) {
   const fullUrl = `${DOMAIN}${urlPath === '/' ? '' : urlPath}`;
   let html = baseHtml;
 
-  html = html.replace(
-  '<div id="root"></div>',
-  `<div id="root"></div>\n    <noscript>${innerHtml}</noscript>`
-);
+  // 1. Update <title>
+  html = html.replace(/<title>[\s\S]*?<\/title>/i, `<title>${escapeHtml(title)}</title>`);
 
+  // 2. Update <meta name="description">
   if (/<meta\s+name=["']description["']/i.test(html)) {
     html = html.replace(
       /<meta\s+name=["']description["'][^>]*>/i,
@@ -43,6 +42,7 @@ function buildRouteHtml({ title, description, urlPath, innerHtml }) {
     );
   }
 
+  // 3. Inject <link rel="canonical">
   const canonicalTag = `  <link rel="canonical" href="${fullUrl}" />`;
   if (/<link\s+rel=["']canonical["']/i.test(html)) {
     html = html.replace(/<link\s+rel=["']canonical["'][^>]*>/i, canonicalTag);
@@ -50,7 +50,12 @@ function buildRouteHtml({ title, description, urlPath, innerHtml }) {
     html = html.replace('</head>', `${canonicalTag}\n  </head>`);
   }
 
-  html = html.replace('<div id="root"></div>', `<div id="root">${innerHtml}</div>`);
+  // 4. Inject JSON-LD Structured Data in <head> (Zero visual flash on refresh, 100% readable by Google)
+  if (jsonLd) {
+    const ldScript = `  <script type="application/ld+json">${JSON.stringify(jsonLd)}</script>`;
+    html = html.replace('</head>', `${ldScript}\n  </head>`);
+  }
+
   return html;
 }
 
@@ -66,42 +71,62 @@ writeRoute('/', {
   title: 'KitFlowz — Free Online PDF, Image, Developer & SEO Tools',
   description:
     'Fast, 100% private browser-based utilities for PDFs, images, text, calculators, SEO, and developers with zero file storage.',
-  innerHtml: `<main><h1>KitFlowz — Free Online PDF, Image, Developer &amp; SEO Tools</h1><p>16 categories of fast browser-based utilities with zero file storage.</p><ul>${CATEGORIES.map(
-    (c) => `<li><a href="/category/${c.slug}">${escapeHtml(c.name)}</a></li>`
-  ).join('')}</ul></main>`,
+  jsonLd: {
+    '@context': 'https://schema.org',
+    '@type': 'WebSite',
+    name: 'KitFlowz',
+    url: DOMAIN,
+    description:
+      'Fast, 100% private browser-based utilities for PDFs, images, text, calculators, SEO, and developers.',
+  },
 });
 
 // 2. Category Pages
 for (const cat of CATEGORIES) {
-  const catTools = TOOLS.filter((t) => t.category === cat.slug);
   writeRoute(`/category/${cat.slug}`, {
     title: `${cat.name} — Free Online Tools | KitFlowz`,
     description: `${cat.description}. Fast, secure, and runs 100% in your browser.`,
-    innerHtml: `<main><h1>${escapeHtml(cat.name)}</h1><p>${escapeHtml(cat.description)}</p><ul>${catTools
-      .map((t) => `<li><a href="/tool/${t.id}">${escapeHtml(t.name)}</a></li>`)
-      .join('')}</ul></main>`,
+    jsonLd: {
+      '@context': 'https://schema.org',
+      '@type': 'CollectionPage',
+      name: `${cat.name} — Free Online Tools`,
+      description: cat.description,
+      url: `${DOMAIN}/category/${cat.slug}`,
+    },
   });
 }
 
-// 3. All Tool Pages (with How to Use + FAQs)
+// 3. All Tool Pages (with FAQPage Schema for Google Rich Results)
 for (const tool of TOOLS) {
   const desc = `${tool.name} online free by KitFlowz. Fast, secure, and 100% browser-based ${tool.categoryName.toLowerCase()} with zero file uploads or storage.`;
   const guide = getToolGuide(tool, tool.categoryName);
 
-  const innerHtml = `<main>
-    <h1>${escapeHtml(tool.name)}</h1>
-    <p>${escapeHtml(desc)}</p>
-    <h2>How to Use ${escapeHtml(tool.name)}</h2>
-    <ol>${guide.howToUse.map((s) => `<li>${escapeHtml(s)}</li>`).join('')}</ol>
-    <h2>Frequently Asked Questions</h2>
-    ${guide.faqs.map((f) => `<h3>${escapeHtml(f.q)}</h3><p>${escapeHtml(f.a)}</p>`).join('')}
-  </main>`;
-
   writeRoute(`/tool/${tool.id}`, {
     title: `${tool.name} — Free Online Tool | KitFlowz`,
     description: desc,
-    innerHtml,
+    jsonLd: {
+      '@context': 'https://schema.org',
+      '@graph': [
+        {
+          '@type': 'WebApplication',
+          name: tool.name,
+          url: `${DOMAIN}/tool/${tool.id}`,
+          applicationCategory: 'UtilitiesApplication',
+          operatingSystem: 'Any',
+          offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
+          description: desc,
+        },
+        {
+          '@type': 'FAQPage',
+          mainEntity: guide.faqs.map((f) => ({
+            '@type': 'Question',
+            name: f.q,
+            acceptedAnswer: { '@type': 'Answer', text: f.a },
+          })),
+        },
+      ],
+    },
   });
 }
 
-console.log(`Pre-rendered SEO HTML for 1 home + ${CATEGORIES.length} categories + ${TOOLS.length} tools!`);
+console.log(`Pre-rendered clean SEO + JSON-LD for 1 home + ${CATEGORIES.length} categories + ${TOOLS.length} tools!`);
