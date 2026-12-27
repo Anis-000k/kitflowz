@@ -2,15 +2,19 @@ import { useEffect } from 'react';
 
 export function usePageSeo({ title, description, path = '' }) {
   useEffect(() => {
-    document.title = title;
-
-    let metaDesc = document.querySelector('meta[name="description"]');
-    if (!metaDesc) {
-      metaDesc = document.createElement('meta');
-      metaDesc.name = 'description';
-      document.head.appendChild(metaDesc);
+    if (title) {
+      document.title = title;
     }
-    metaDesc.content = description;
+
+    if (description) {
+      let metaDesc = document.querySelector('meta[name="description"]');
+      if (!metaDesc) {
+        metaDesc = document.createElement('meta');
+        metaDesc.name = 'description';
+        document.head.appendChild(metaDesc);
+      }
+      metaDesc.content = description;
+    }
 
     let canonical = document.querySelector('link[rel="canonical"]');
     if (!canonical) {
@@ -18,6 +22,7 @@ export function usePageSeo({ title, description, path = '' }) {
       canonical.rel = 'canonical';
       document.head.appendChild(canonical);
     }
-    canonical.href = `${window.location.origin}${path}`;
+    const cleanPath = path.startsWith('/') ? path : `/${path}`;
+    canonical.href = `https://kitflowz.online${cleanPath === '/' ? '' : cleanPath}`;
   }, [title, description, path]);
 }
