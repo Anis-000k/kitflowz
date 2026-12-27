@@ -1,5 +1,8 @@
 {
   "rewrites": [
-    { "source": "/(.*)", "destination": "/index.html" }
+    {
+      "source": "/((?!ads\\.txt|robots\\.txt|sitemap\\.xml|assets/|ffmpeg/).*)",
+      "destination": "/index.html"
+    }
   ]
 }

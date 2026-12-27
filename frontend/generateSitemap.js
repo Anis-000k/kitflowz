@@ -1,11 +1,14 @@
 import fs from 'fs';
 import { CATEGORIES, TOOLS } from './src/data/toolsData.js';
 
-const DOMAIN = 'https://kitflowz.online'; // Replace with your domain
+const DOMAIN = 'https://kitflowz.online';
 const today = new Date().toISOString().split('T')[0];
 
 const urls = [
   { loc: `${DOMAIN}/`, priority: '1.0', freq: 'daily' },
+  { loc: `${DOMAIN}/privacy-policy`, priority: '0.4', freq: 'monthly' },
+  { loc: `${DOMAIN}/terms`, priority: '0.4', freq: 'monthly' },
+  { loc: `${DOMAIN}/contact`, priority: '0.4', freq: 'monthly' },
   ...CATEGORIES.map((c) => ({
     loc: `${DOMAIN}/category/${c.slug}`,
     priority: '0.8',

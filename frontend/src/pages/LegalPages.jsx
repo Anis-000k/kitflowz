@@ -98,7 +98,7 @@ export function ContactPage() {
         Have a suggestion for a new tool, spotted a bug, or want to get in touch? Send us an email anytime:
       </p>
       <div className="p-4 bg-indigo-50 border border-indigo-200 rounded-xl font-mono text-indigo-900 font-semibold">
-        support@kitflowz.com
+        support@kitflowz.online
       </div>
       <p className="text-xs text-slate-500">
         We typically respond within 24–48 hours.

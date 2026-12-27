@@ -1,5 +1,8 @@
 import { useParams, Link } from 'react-router-dom';
 import { TOOLS, CATEGORIES } from '../data/toolsData';
+import { getToolGuide } from '../data/toolGuides';
+import { usePageSeo } from '../hooks/usePageSeo';
+import AdBanner from '../components/AdBanner';
 import TextToolsBatch from '../tools/TextToolsBatch';
 import MathToolsBatch from '../tools/MathToolsBatch';
 import CalculatorToolsBatch from '../tools/CalculatorToolsBatch';
@@ -21,6 +24,20 @@ export default function ToolPage() {
   const { toolId } = useParams();
   const tool = TOOLS.find((t) => t.id === toolId);
 
+  const category = tool
+    ? CATEGORIES.find((c) => c.slug === tool.category)
+    : null;
+
+  usePageSeo({
+    title: tool
+      ? `${tool.name} — Free Online Tool | KitFlowz`
+      : 'Tool Not Found | KitFlowz',
+    description: tool
+      ? `${tool.description} Free, fast, and 100% private browser-based ${tool.name} with zero file storage.`
+      : 'Requested utility could not be found.',
+    path: tool ? `/tool/${tool.id}` : '/',
+  });
+
   if (!tool) {
     return (
       <div className="text-center py-12">
@@ -32,7 +49,7 @@ export default function ToolPage() {
     );
   }
 
-  const category = CATEGORIES.find((c) => c.slug === tool.category);
+  const guide = getToolGuide(tool, category?.name);
 
   const renderToolWorkspace = () => {
     switch (tool.category) {
@@ -90,6 +107,53 @@ export default function ToolPage() {
         <p className="text-sm text-slate-600 mb-6">{tool.description}</p>
         {renderToolWorkspace()}
       </div>
+
+      {/* AdSense Banner (renders once AdSense approves site) */}
+      <AdBanner slotId="8041562843" />
+
+      {/* SEO Content: How to Use + Key Features */}
+      <section className="bg-white border border-slate-200 rounded-xl p-6 space-y-6">
+        <div>
+          <h2 className="text-lg font-bold text-slate-900 mb-3">
+            How to Use {tool.name}
+          </h2>
+          <ol className="list-decimal list-inside space-y-2 text-sm text-slate-700">
+            {guide.howToUse.map((step, index) => (
+              <li key={index} className="leading-relaxed">
+                {step}
+              </li>
+            ))}
+          </ol>
+        </div>
+
+        <div className="border-t border-slate-100 pt-5">
+          <h3 className="text-base font-semibold text-slate-900 mb-2">
+            Why Use KitFlowz {tool.name}?
+          </h3>
+          <ul className="list-disc list-inside space-y-1.5 text-sm text-slate-600">
+            {guide.features.map((feat, index) => (
+              <li key={index}>{feat}</li>
+            ))}
+          </ul>
+        </div>
+      </section>
+
+      {/* Frequently Asked Questions */}
+      <section className="bg-white border border-slate-200 rounded-xl p-6">
+        <h2 className="text-lg font-bold text-slate-900 mb-4">
+          Frequently Asked Questions
+        </h2>
+        <div className="space-y-4 divide-y divide-slate-100">
+          {guide.faqs.map((item, index) => (
+            <div key={index} className={index > 0 ? 'pt-4' : ''}>
+              <h3 className="text-sm font-semibold text-slate-900 mb-1">
+                {item.q}
+              </h3>
+              <p className="text-sm text-slate-600 leading-relaxed">{item.a}</p>
+            </div>
+          ))}
+        </div>
+      </section>
     </div>
   );
 }

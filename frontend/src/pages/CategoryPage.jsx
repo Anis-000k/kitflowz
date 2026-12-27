@@ -2,14 +2,19 @@ import { useParams, Link } from 'react-router-dom';
 import { CATEGORIES, TOOLS } from '../data/toolsData';
 import ToolCard from '../components/ToolCard';
 import { usePageSeo } from '../hooks/usePageSeo';
+import AdBanner from '../components/AdBanner';
 
 export default function CategoryPage() {
   const { slug } = useParams();
   const category = CATEGORIES.find((c) => c.slug === slug);
 
   usePageSeo({
-    title: category ? `${category.name} — Free Online Tools | KitFlowz` : 'Category Not Found | KitFlowz',
-    description: category ? `Free online ${category.name.toLowerCase()} by KitFlowz. Fast, secure, and runs directly in your browser.` : '',
+    title: category
+      ? `${category.name} — Free Online Tools | KitFlowz`
+      : 'Category Not Found | KitFlowz',
+    description: category
+      ? `${category.description}. Fast, secure, and runs 100% in your browser.`
+      : '',
     path: `/category/${slug}`,
   });
 
@@ -31,6 +36,7 @@ export default function CategoryPage() {
       <div className="bg-white border border-slate-200 rounded-xl p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl font-bold text-slate-900 mb-1">{category.name}</h1>
+          <p className="text-sm text-slate-600">{category.description}</p>
         </div>
         <span className="self-start sm:self-center text-xs font-semibold bg-indigo-50 text-indigo-700 px-3 py-1.5 rounded-full">
           {categoryTools.length} Tools
@@ -42,6 +48,8 @@ export default function CategoryPage() {
           <ToolCard key={tool.id} tool={tool} />
         ))}
       </div>
+
+      <AdBanner slotId="8041562843" />
     </div>
   );
 }
