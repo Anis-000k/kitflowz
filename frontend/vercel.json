@@ -10,14 +10,6 @@
       ]
     }
   ],
-  "redirects": [
-    {
-      "source": "/:path*",
-      "has": [{ "type": "host", "value": "www.kitflowz.online" }],
-      "destination": "https://kitflowz.online*",
-      "permanent": true
-    }
-  ],
   "rewrites": [
     {
       "source": "/((?!ads\\.txt|robots\\.txt|sitemap\\.xml|assets/|ffmpeg/).*)",

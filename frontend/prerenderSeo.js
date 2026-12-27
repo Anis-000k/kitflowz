@@ -26,7 +26,10 @@ function buildRouteHtml({ title, description, urlPath, innerHtml }) {
   const fullUrl = `${DOMAIN}${urlPath === '/' ? '' : urlPath}`;
   let html = baseHtml;
 
-  html = html.replace(/<title>[\s\S]*?<\/title>/i, `<title>${escapeHtml(title)}</title>`);
+  html = html.replace(
+  '<div id="root"></div>',
+  `<div id="root"></div>\n    <noscript>${innerHtml}</noscript>`
+);
 
   if (/<meta\s+name=["']description["']/i.test(html)) {
     html = html.replace(
