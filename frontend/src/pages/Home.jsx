@@ -39,7 +39,7 @@ export default function Home() {
           {TOOLS.length}+ Free Online Tools in One Workspace
         </h1>
         <p className="text-indigo-100 text-sm sm:text-base max-w-2xl mb-6">
-          16 categories of fast browser-based utilities. No sign-ups, no file storage, instant results.
+          {CATEGORIES.length} categories of fast browser-based utilities. No sign-ups, no file storage, instant results.
         </p>
         <SearchBar value={query} onChange={setQuery} />
       </section>

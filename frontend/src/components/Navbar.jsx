@@ -19,10 +19,10 @@ export default function Navbar({ onToggleSidebar }) {
           <span>Kit<span className="text-indigo-600">Flowz</span></span>
         </Link>
       </div>
-
-      <div className="hidden sm:flex items-center gap-2 text-xs font-medium text-emerald-700 bg-emerald-50 border border-emerald-200 px-3 py-1.5 rounded-full">
-        <ShieldCheck className="w-4 h-4" />
-        <span>100% Private • Zero File Storage</span>
+      <div className="flex items-center gap-1.5 text-xs font-medium text-emerald-700 bg-emerald-50 border border-emerald-200 px-2.5 sm:px-3 py-1.5 rounded-full shrink-0">
+        <ShieldCheck className="w-4 h-4 shrink-0" />
+        <span className="hidden sm:inline">100% Private • Zero File Storage</span>
+        <span className="sm:hidden">Private • Local</span>
       </div>
     </header>
   );

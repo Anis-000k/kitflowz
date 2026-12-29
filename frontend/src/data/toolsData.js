@@ -1,4 +1,5 @@
 export const CATEGORIES = [
+  { id: 'studios', name: 'Pro Workbenches & Studios', slug: 'pro-studios', featured: true, tech: 'Three.js / jsPDF / CAD', description: 'Freelancer FX & GST invoice workbench, 3D-print cost studio & packaging dieline generator' }, 
   { id: 'pdf', name: 'PDF Tools', slug: 'pdf-tools', tech: 'pdf-lib & pdf.js', description: 'Merge, split, compress, sign, watermark & convert PDFs' },
   { id: 'image', name: 'Image Tools', slug: 'image-tools', tech: 'Canvas & @imgly', description: 'Compress, resize, crop, convert, remove backgrounds & edit images' },
   { id: 'text', name: 'Text Tools', slug: 'text-tools', tech: 'Pure JavaScript', description: 'Word counter, case converter, diff checker, encryptor & text utilities' },
@@ -109,6 +110,11 @@ const RAW_TOOLS_BY_CATEGORY = {
     'UTM Builder / UTM Link Generator', 'Ad Copy / Slogan / CTA / Landing Page Headline Generator',
     'Product Description / Hashtag / Campaign Name Generator',
     'Affiliate Commission / ROAS Calculator'
+  ],
+  'pro-studios': [
+  'Freelancer FX & Export Invoice Workbench',
+  '3D-Print & Maker True-Cost Quote Studio',
+  'Parametric Packaging Dieline Generator',
   ],
 };
 

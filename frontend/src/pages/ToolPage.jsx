@@ -1,3 +1,5 @@
+import ProStudiosBatch from '../studios/ProStudiosBatch';
+
 import { useParams, Link } from 'react-router-dom';
 import { TOOLS, CATEGORIES } from '../data/toolsData';
 import { getToolGuide } from '../data/toolGuides';
@@ -87,6 +89,8 @@ export default function ToolPage() {
         return <MarketingToolsBatch toolId={tool.id} />;
       default:
         return null;
+      case 'pro-studios':
+        return <ProStudiosBatch toolId={tool.id} />;
     }
   };
 

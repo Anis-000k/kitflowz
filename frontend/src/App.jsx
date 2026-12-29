@@ -19,28 +19,27 @@ function ScrollAndDrawerHandler({ closeSidebar }) {
 
 export default function App() {
   const [sidebarOpen, setSidebarOpen] = useState(false);
-
   return (
     <BrowserRouter>
       <ScrollAndDrawerHandler closeSidebar={() => setSidebarOpen(false)} />
       <div className="min-h-screen flex flex-col bg-slate-50 text-slate-900">
         <Navbar onToggleSidebar={() => setSidebarOpen((o) => !o)} />
-
-        <div className="flex-1 max-w-7xl w-full mx-auto flex">
+        {/* Changed from max-w-7xl to w-full so sidebar hugs the left edge and content fills wide screens */}
+        <div className="flex-1 w-full flex">
           <Sidebar isOpen={sidebarOpen} onClose={() => setSidebarOpen(false)} />
-
           <main className="flex-1 min-w-0 p-4 sm:p-6 lg:p-8">
-            <Routes>
-              <Route path="/" element={<Home />} />
-              <Route path="/category/:slug" element={<CategoryPage />} />
-              <Route path="/tool/:toolId" element={<ToolPage />} />
-              <Route path="/privacy-policy" element={<PrivacyPolicyPage />} />
-              <Route path="/terms" element={<TermsPage />} />
-              <Route path="/contact" element={<ContactPage />} />
-            </Routes>
+            <div className="max-w-[1520px] mx-auto">
+              <Routes>
+                <Route path="/" element={<Home />} />
+                <Route path="/category/:slug" element={<CategoryPage />} />
+                <Route path="/tool/:toolId" element={<ToolPage />} />
+                <Route path="/privacy-policy" element={<PrivacyPolicyPage />} />
+                <Route path="/terms" element={<TermsPage />} />
+                <Route path="/contact" element={<ContactPage />} />
+              </Routes>
+            </div>
           </main>
         </div>
-
         <Footer />
       </div>
     </BrowserRouter>
