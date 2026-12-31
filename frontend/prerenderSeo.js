@@ -1,8 +1,7 @@
 import fs from 'fs';
 import path from 'path';
-import { CATEGORIES, TOOLS } from './src/data/toolsData.js';
-import { getToolGuide } from './src/data/toolGuides.js';
 import { CATEGORIES, TOOLS, getToolSeoMeta } from './src/data/toolsData.js';
+import { getToolGuide } from './src/data/toolGuides.js';
 
 const DOMAIN = 'https://kitflowz.online';
 const distDir = path.resolve('./dist');
