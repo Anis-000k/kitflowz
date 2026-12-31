@@ -1,12 +1,4 @@
 {
-  "redirects": [
-    {
-      "source": "/:path*",
-      "has": [{ "type": "host", "value": "www.kitflowz.online" }],
-      "destination": "https://kitflowz.online*",
-      "permanent": true
-    }
-  ],
   "headers": [
     {
       "source": "/(.*)",
