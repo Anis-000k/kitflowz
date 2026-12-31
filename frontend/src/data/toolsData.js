@@ -132,3 +132,151 @@ export const TOOLS = Object.entries(RAW_TOOLS_BY_CATEGORY).flatMap(
     }));
   }
 );
+// High-intent custom overrides for flagship & high-traffic tools
+export const TOOL_SEO_OVERRIDES = {
+  'freelancer-fx-export-invoice-workbench': {
+    title: 'Freelancer FX Fee Calculator & GST LUT Export Invoice Generator | KitFlowz',
+    description:
+      'Compare Wise, Skydo, Payoneer & PayPal USD to INR payouts with live FX rates and generate 0% IGST export invoice PDFs free in your browser.',
+  },
+  '3d-print-maker-true-cost-quote-studio': {
+    title: '3D Print Cost Calculator (STL & G-Code) & Client Quote Maker | KitFlowz',
+    description:
+      'Upload .STL or .GCODE files up to 100 MB to calculate filament weight, electricity cost, and profit margin in INR, USD, or EUR.',
+  },
+  'parametric-packaging-dieline-generator': {
+    title: 'Parametric Box Dieline Generator (PDF, DXF, SVG) & EAN-13 Barcode Maker | KitFlowz',
+    description:
+      'Create custom millimeter-accurate folding carton dielines with bleed, crease layers, EAN-13 barcodes, and laser-ready DXF exports.',
+  },
+  'pdf-merger': {
+    title: 'Merge PDF Online Free — Combine PDF Files Without Watermark | KitFlowz',
+    description:
+      'Combine multiple PDF files into one document directly in your browser. 100% private, zero server uploads, no page limits.',
+  },
+  'pdf-compressor-basic': {
+    title: 'Compress PDF Online Free — Reduce PDF File Size Without Quality Loss | KitFlowz',
+    description:
+      'Shrink large PDF documents for email and portals locally in your browser with zero file storage or watermarks.',
+  },
+  'background-remover-white-background-maker': {
+    title: 'Free AI Background Remover & White Background Maker Online | KitFlowz',
+    description:
+      'Remove image backgrounds or create pure white backgrounds for Amazon, Flipkart & Shopify product photos locally in your browser.',
+  },
+  'image-resizer-cropper-compressor': {
+    title: 'Resize, Crop & Compress Images Online Free (JPG, PNG, WebP) | KitFlowz',
+    description:
+      'Bulk resize, crop, and compress photos without losing quality. 100% private browser-based image optimizer.',
+  },
+  'gst-vat-tax-discount-profit-margin-salary-calculator': {
+    title: 'GST, VAT, Profit Margin & Salary Calculator Online Free | KitFlowz',
+    description:
+      'Calculate Indian GST (inclusive/exclusive), VAT, profit markup, discount, and take-home salary instantly in your browser.',
+  },
+  'emi-loan-interest-compound-interest-calculator': {
+    title: 'EMI, Home Loan & Compound Interest Calculator Online Free | KitFlowz',
+    description:
+      'Calculate monthly loan EMI, total interest payable, and compound investment returns with zero sign-up.',
+  },
+  'timestamp-converter-unix-timestamp-generator': {
+    title: 'Unix Timestamp Converter & Epoch Date Generator Online | KitFlowz',
+    description:
+      'Convert 10-digit seconds and 13-digit milliseconds Unix timestamps to UTC and local time instantly.',
+  },
+};
+
+// Category-level keyword boosters so all 111+ tools get rich, non-duplicate SEO titles & descriptions
+const CATEGORY_SEO_SUFFIX = {
+  'pro-studios': {
+    tag: 'Free Browser Studio & Export Tool',
+    benefit: 'Run professional CAD, 3D-printing, and export invoicing workflows 100% privately in your browser with zero uploads.',
+  },
+  'pdf-tools': {
+    tag: 'Free Online PDF Tool (No Upload)',
+    benefit: 'Process, edit, and convert PDF documents locally in your browser with zero watermarks or server storage.',
+  },
+  'image-tools': {
+    tag: 'Free Online Image Editor & Converter',
+    benefit: 'Edit, convert, and optimize photos locally on your device without uploading personal images to any server.',
+  },
+  'text-tools': {
+    tag: 'Free Online Text Utility',
+    benefit: 'Format, clean, analyze, and transform text instantly in your browser with complete privacy.',
+  },
+  'seo-tools': {
+    tag: 'Free SEO Generator & Analyzer',
+    benefit: 'Generate valid meta tags, sitemaps, schema markup, and Open Graph tags to improve search rankings.',
+  },
+  'developer-tools': {
+    tag: 'Free Online Developer Utility',
+    benefit: 'Format, decode, validate, and convert JSON, SQL, JWT, Regex, and Base64 locally in your browser.',
+  },
+  'calculator-tools': {
+    tag: 'Free Online Calculator',
+    benefit: 'Get fast, accurate financial, scientific, health, and unit conversion results with zero sign-up.',
+  },
+  'business-tools': {
+    tag: 'Free Online Business & Billing Tool',
+    benefit: 'Create professional invoices, quotations, payslips, and retail barcodes free for commercial use.',
+  },
+  'security-tools': {
+    tag: 'Free Client-Side Security Tool',
+    benefit: 'Generate strong passwords, cryptographic hashes, and file checksums locally using your browser Web Crypto API.',
+  },
+  'student-tools': {
+    tag: 'Free Online Student & Study Tool',
+    benefit: 'Calculate GPA/CGPA, generate citations, solve equations, and boost study focus directly in your browser.',
+  },
+  'design-tools': {
+    tag: 'Free Web Design & CSS Generator',
+    benefit: 'Create color palettes, CSS gradients, shadows, favicons, and optimized SVGs with instant code output.',
+  },
+  'social-media-tools': {
+    tag: 'Free Social Media Generator',
+    benefit: 'Create engaging captions, hashtags, YouTube SEO tags, bios, and banners for all major social platforms.',
+  },
+  'file-tools': {
+    tag: 'Free Browser File Converter & Archive Tool',
+    benefit: 'Compress ZIPs and convert CSV, JSON, and Excel spreadsheets locally without uploading sensitive files.',
+  },
+  'time-date-tools': {
+    tag: 'Free Online Date & Time Utility',
+    benefit: 'Convert time zones, count working days, and track deadlines accurately in your browser.',
+  },
+  'math-tools': {
+    tag: 'Free Online Math Solver & Calculator',
+    benefit: 'Solve quadratic equations, matrices, statistics, and number conversions instantly.',
+  },
+  'text-language-tools': {
+    tag: 'Free Language & Text Converter',
+    benefit: 'Check spelling, detect languages, and convert Roman numerals or binary text locally.',
+  },
+  'marketing-tools': {
+    tag: 'Free Digital Marketing Generator',
+    benefit: 'Build tracked UTM links, ad copy, email signatures, and ROAS calculations free.',
+  },
+};
+
+export function getToolSeoMeta(tool) {
+  if (!tool) {
+    return {
+      title: 'Tool Not Found | KitFlowz',
+      description: 'Requested utility could not be found.',
+    };
+  }
+
+  if (TOOL_SEO_OVERRIDES[tool.id]) {
+    return TOOL_SEO_OVERRIDES[tool.id];
+  }
+
+  const catSeo = CATEGORY_SEO_SUFFIX[tool.category] || {
+    tag: 'Free Online Tool',
+    benefit: 'Fast, secure, and 100% browser-based utility with zero file storage.',
+  };
+
+  return {
+    title: `${tool.name} — ${catSeo.tag} | KitFlowz`,
+    description: `Use ${tool.name} online free on KitFlowz. ${catSeo.benefit}`,
+  };
+}

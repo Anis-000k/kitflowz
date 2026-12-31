@@ -6,9 +6,36 @@ import ToolCard from '../components/ToolCard';
 import { usePageSeo } from '../hooks/usePageSeo';
 import AdBanner from '../components/AdBanner';
 
+const FEATURED_TOOL_IDS = [
+  'freelancer-fx-export-invoice-workbench',
+  '3d-print-maker-true-cost-quote-studio',
+  'parametric-packaging-dieline-generator',
+  'pdf-merger',
+  'pdf-splitter',
+  'pdf-compressor-basic',
+  'pdf-to-jpg',
+  'jpg-to-pdf',
+  'pdf-editor',
+  'pdf-rotator',
+  'pdf-unlocker',
+  'pdf-protector',
+  'background-remover-white-background-maker',
+  'image-resizer-cropper-compressor',
+  'image-format-converter',
+  'image-to-base64-base64-to-image',
+  'color-picker-color-palette-generator-gradient-generator',
+  'css-gradient-shadow-border-radius-box-shadow-generator',
+  'logo-maker-favicon-generator',
+  'svg-generator-svg-optimizer',
+];
+
 export default function Home() {
   const [query, setQuery] = useState('');
   const q = query.trim().toLowerCase();
+
+  const featuredTools = FEATURED_TOOL_IDS
+    .map((id) => TOOLS.find((t) => t.id === id))
+    .filter(Boolean);
 
   const matchingTools = q
     ? TOOLS.filter(
@@ -16,7 +43,7 @@ export default function Home() {
           t.name.toLowerCase().includes(q) ||
           t.categoryName.toLowerCase().includes(q)
       )
-    : TOOLS.slice(0, 9);
+    : featuredTools;
 
   const filteredCategories = CATEGORIES.filter(
     (c) =>
@@ -47,10 +74,10 @@ export default function Home() {
       {/* Search Results or Featured Tools */}
       <section>
         <h2 className="text-lg font-bold text-slate-900 mb-4">
-          {q ? `Matching Tools (${matchingTools.length})` : 'Popular Tools'}
+          {q ? `Matching Tools (${matchingTools.length})` : 'Featured & Popular Tools'}
         </h2>
         {matchingTools.length > 0 ? (
-          <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
             {matchingTools.map((tool) => (
               <ToolCard key={tool.id} tool={tool} />
             ))}
@@ -63,12 +90,14 @@ export default function Home() {
       {/* Existing Google AdSense Banner */}
       <AdBanner slotId="8041562843" />
 
-      {/* 16 Categories Grid */}
+      {/* All Categories Grid */}
       <section>
         <h2 className="text-lg font-bold text-slate-900 mb-4">
-          {q ? `Matching Categories (${filteredCategories.length})` : 'Browse All 16 Categories'}
+          {q
+            ? `Matching Categories (${filteredCategories.length})`
+            : `Browse All ${CATEGORIES.length} Categories`}
         </h2>
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
           {filteredCategories.map((cat) => {
             const count = TOOLS.filter((t) => t.category === cat.slug).length;
             return (
@@ -78,12 +107,13 @@ export default function Home() {
                 className="bg-white border border-slate-200 rounded-xl p-5 hover:border-indigo-300 hover:shadow-sm transition-all flex flex-col justify-between"
               >
                 <div>
-                  <div className="flex items-center justify-between gap-2 mb-1">
+                  <div className="flex items-center justify-between gap-2 mb-1.5">
                     <h3 className="font-semibold text-slate-900">{cat.name}</h3>
-                    <span className="text-xs font-medium bg-slate-100 text-slate-600 px-2 py-0.5 rounded-full">
+                    <span className="text-xs font-medium bg-slate-100 text-slate-600 px-2 py-0.5 rounded-full shrink-0">
                       {count} tools
                     </span>
                   </div>
+                  <p className="text-xs text-slate-500 line-clamp-2">{cat.description}</p>
                 </div>
               </Link>
             );

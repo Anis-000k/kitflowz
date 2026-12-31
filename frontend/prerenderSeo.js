@@ -2,6 +2,7 @@ import fs from 'fs';
 import path from 'path';
 import { CATEGORIES, TOOLS } from './src/data/toolsData.js';
 import { getToolGuide } from './src/data/toolGuides.js';
+import { CATEGORIES, TOOLS, getToolSeoMeta } from './src/data/toolsData.js';
 
 const DOMAIN = 'https://kitflowz.online';
 const distDir = path.resolve('./dist');
@@ -98,12 +99,11 @@ for (const cat of CATEGORIES) {
 
 // 3. All Tool Pages (with FAQPage Schema for Google Rich Results)
 for (const tool of TOOLS) {
-  const desc = `${tool.name} online free by KitFlowz. Fast, secure, and 100% browser-based ${tool.categoryName.toLowerCase()} with zero file uploads or storage.`;
+  const seoMeta = getToolSeoMeta(tool);
   const guide = getToolGuide(tool, tool.categoryName);
-
   writeRoute(`/tool/${tool.id}`, {
-    title: `${tool.name} — Free Online Tool | KitFlowz`,
-    description: desc,
+    title: seoMeta.title,
+    description: seoMeta.description,
     jsonLd: {
       '@context': 'https://schema.org',
       '@graph': [
@@ -114,7 +114,7 @@ for (const tool of TOOLS) {
           applicationCategory: 'UtilitiesApplication',
           operatingSystem: 'Any',
           offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
-          description: desc,
+          description: seoMeta.description,
         },
         {
           '@type': 'FAQPage',
@@ -128,5 +128,6 @@ for (const tool of TOOLS) {
     },
   });
 }
+
 
 console.log(`Pre-rendered clean SEO + JSON-LD for 1 home + ${CATEGORIES.length} categories + ${TOOLS.length} tools!`);

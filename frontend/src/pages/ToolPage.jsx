@@ -1,7 +1,7 @@
 import ProStudiosBatch from '../studios/ProStudiosBatch';
 
 import { useParams, Link } from 'react-router-dom';
-import { TOOLS, CATEGORIES } from '../data/toolsData';
+import { TOOLS, CATEGORIES, getToolSeoMeta } from '../data/toolsData';
 import { getToolGuide } from '../data/toolGuides';
 import { usePageSeo } from '../hooks/usePageSeo';
 import AdBanner from '../components/AdBanner';
@@ -30,13 +30,11 @@ export default function ToolPage() {
     ? CATEGORIES.find((c) => c.slug === tool.category)
     : null;
 
+  const seoMeta = getToolSeoMeta(tool);
+
   usePageSeo({
-    title: tool
-      ? `${tool.name} — Free Online Tool | KitFlowz`
-      : 'Tool Not Found | KitFlowz',
-    description: tool
-      ? `${tool.description} Free, fast, and 100% private browser-based ${tool.name} with zero file storage.`
-      : 'Requested utility could not be found.',
+    title: seoMeta.title,
+    description: seoMeta.description,
     path: tool ? `/tool/${tool.id}` : '/',
   });
 
